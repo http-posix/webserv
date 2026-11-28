@@ -391,17 +391,16 @@ void	EventLoop::CloseConnection(int fd){
 		const int	pipe_write_fd = conn.cgi_write_fd();
 		const pid_t	pid = conn.cgi_pid();
 
-		// TODO move this to posix namespace
 		if (pipe_read_fd != posix::kInvalidFd){
 			pm_.Unwatch(pipe_read_fd);
 			cgi_owners_.erase(pipe_read_fd);
-			::close(pipe_read_fd);
+			// ::close(pipe_read_fd);
 			// pipe_fd = posix::kInvalidFd;
 		}
 		if (pipe_write_fd != posix::kInvalidFd){
 			pm_.Unwatch(pipe_write_fd);
 			cgi_owners_.erase(pipe_write_fd);
-			::close(pipe_write_fd);
+			// ::close(pipe_write_fd);
 		}
 		reaper_.Abort(pid);
 		LOG_DEBUG("cgi aborted process pid=" + std::to_string(pid)

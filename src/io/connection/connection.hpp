@@ -75,7 +75,7 @@ class Connection{
 		// methods
 		InstructionList	ProcessCgiOutput(StateCGI& cgi);
 		InstructionList	DiscardWhileCgi(ssize_t recv_bytes);
-		InstructionList	AbortCgi(const StateCGI& state_cgi, HttpStatusCode code);
+		InstructionList	AbortCgi(StateCGI& state_cgi, HttpStatusCode code);
 		InstructionList CloseCgiWriteFd(StateCGI& state_cgi);
 		InstructionList	HandleReadTimeout(Clock::time_point now);
 		InstructionList	HandleWriteTimeout(Clock::time_point now);

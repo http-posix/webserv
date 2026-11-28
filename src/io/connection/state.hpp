@@ -17,11 +17,11 @@ struct StateWriting {
 };
 
 struct StateCGI {
-	int					pipe_read_fd = posix::kInvalidFd;
+	posix::UniqueFd		pipe_read{posix::kInvalidFd};
 	pid_t				child_pid = posix::kInvalidPid;
 	std::string			output{};
 	Clock::time_point	deadline_point{};
-	int					pipe_write_fd = posix::kInvalidFd;
+	posix::UniqueFd		pipe_write{posix::kInvalidFd};
 	std::string			body{};
 	size_t				body_offset = 0;
 };
