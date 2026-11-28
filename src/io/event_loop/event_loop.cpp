@@ -65,8 +65,8 @@ namespace {
 	}
 
 	struct	PendingInstructions{
-		int				owner_fd;
-		InstructionList	instructions;
+		int				owner_fd = posix::kInvalidFd;
+		InstructionList	instructions{};
 	};
 }
 
@@ -263,7 +263,7 @@ void	EventLoop::HandleConnectionEvent(pollfd entry){
 		return;
 	
 	Connection&		connection = it->second;
-	InstructionList	instructions;
+	InstructionList	instructions{};
 
 	if (entry.fd == owner_fd)
 		instructions = HandleSocketEvent(entry, connection);
@@ -274,7 +274,7 @@ void	EventLoop::HandleConnectionEvent(pollfd entry){
 }
 
 InstructionList	EventLoop::HandleSocketEvent(pollfd entry, Connection& conn){
-	InstructionList	instructions;
+	InstructionList	instructions{};
 
 	if (entry.revents & POLLIN){
 		LOG_DEBUG("OnReadable fd=" + std::to_string(entry.fd)
@@ -299,7 +299,7 @@ InstructionList	EventLoop::HandleSocketEvent(pollfd entry, Connection& conn){
 }
 
 InstructionList	EventLoop::HandleCgiPipeEvent(pollfd entry, Connection& conn){
-	InstructionList	instructions;
+	InstructionList	instructions{};
 
 	if (entry.revents & POLLNVAL)
 		LOG_ERROR("POLLNVAL pipe_fd=" + std::to_string(entry.fd), conn.srv_id());
