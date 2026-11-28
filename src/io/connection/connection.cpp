@@ -73,7 +73,7 @@ Connection::Connection(Socket socket, const ConnInfo& conn_info,
 // Variable result is defined by default ctor with 0 size
 // That give us "no option return" so fd would be active and wait for next check
 InstructionList	Connection::OnReadable(){
-	InstructionList		instructions;
+	InstructionList		instructions{};
 	char				buf[kBufSize];
 
 	ssize_t recv_bytes = ::recv(socket_.fd(), buf, kBufSize - 1, 0);
@@ -102,8 +102,8 @@ InstructionList	Connection::OnReadable(){
 }
 
 InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length){
-	InstructionList		instructions;
-	HttpParserState	status = http_parser_.Feed(buf, length);
+	InstructionList		instructions{};
+	HttpParserState		status = http_parser_.Feed(buf, length);
 
 	switch (status){
 		case HttpParserState::NeedMoreData:
@@ -125,7 +125,7 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 }
 
 InstructionList	Connection::HandleCompleteRequest(){
-	InstructionList		instructions;
+	InstructionList		instructions{};
 	HttpRequest			request = http_parser_.GetRequest();
 	HttpRouter			router(request, server_config_);
 
@@ -176,7 +176,7 @@ InstructionList	Connection::HandleCompleteRequest(){
 
 InstructionList Connection::HandleErrorResponse(int status_code)
 {
-	InstructionList		instructions;
+	InstructionList		instructions{};
 	HttpResponse		response(server_config_);
 
 	response.BuildErrorResponse(status_code);
@@ -192,7 +192,7 @@ InstructionList Connection::HandleErrorResponse(int status_code)
 					//  int flags);
 
 InstructionList	Connection::OnWritable(){
-	InstructionList	instructions;
+	InstructionList	instructions{};
 	StateWriting&	w = std::get<StateWriting>(state_);
 	const char*		data = w.buffer.data() + w.offset;
 	size_t			len = w.buffer.size() - w.offset;
@@ -226,8 +226,6 @@ InstructionList	Connection::OnWritable(){
 }
 
 InstructionList	Connection::OnCgiReadable(){
-	InstructionList					instructions;
-
 	StateCGI&						state_cgi = std::get<StateCGI>(state_);
 	std::array <char, kBufSize>		buf;
 
@@ -245,7 +243,7 @@ InstructionList	Connection::OnCgiReadable(){
 			return AbortCgi(state_cgi, HttpStatusCode::BadGateway);
 		}
 		state_cgi.output.append(buf.data(), bytes); // bytes automatically will be casted to the size_t
-		return instructions; // like in OnReadable() no instructions, because we are waiting for more data
+		return {}; // like in OnReadable() no instructions, because we are waiting for more data
 	}
 	return ProcessCgiOutput(state_cgi);
 }
@@ -259,11 +257,10 @@ InstructionList	Connection::HandleTimeouts(Clock::time_point now){
 }
 
 InstructionList	Connection::OnCgiWritable(){
-	InstructionList	instructions;
 	StateCGI&		state_cgi = std::get<StateCGI>(state_);
 	
 	if (!state_cgi.pipe_write.IsOpen()){
-		return instructions;
+		return {};
 	}
 
 	const char*		data = state_cgi.body.data() + state_cgi.body_offset;
@@ -282,7 +279,7 @@ InstructionList	Connection::OnCgiWritable(){
 	if (state_cgi.body_offset == state_cgi.body.size()){
 		return CloseCgiWriteFd(state_cgi);
 	}
-	return instructions;
+	return {};
 }
 
 /* ========================================================================== */
@@ -328,13 +325,9 @@ pid_t	Connection::cgi_pid() const noexcept {
 /* ========================================================================== */
 
 InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
-	InstructionList		instructions;
-
+	InstructionList		instructions = StopCgiIo(state_cgi);
 	const pid_t			pid = state_cgi.child_pid;
 
-	instructions = CloseCgiWriteFd(state_cgi);
-	instructions.Add(Action::StopWatching, state_cgi.pipe_read.fd());
-	instructions.Add(Action::WaitWritable, socket_.fd());
 	instructions.AddPid(Action::ReapChild, pid);
 
 	if (!HasHeaderEnd(state_cgi.output)){
@@ -354,6 +347,15 @@ InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	return instructions;
 }
 
+InstructionList	Connection::StopCgiIo(StateCGI& state_cgi){
+	InstructionList	instructions = CloseCgiWriteFd(state_cgi);
+
+	instructions.Add(Action::StopWatching, state_cgi.pipe_read.fd());
+	instructions.Add(Action::WaitWritable, socket_.fd());
+
+	return instructions;
+}
+
 InstructionList	Connection::DiscardWhileCgi([[maybe_unused]]ssize_t recv_bytes){
 	LOG_DEBUG("reading: data during CGI discarded fd=" + std::to_string(socket_.fd())
 				+ " recv_bytes=" + std::to_string(recv_bytes), srv_id_);
@@ -361,11 +363,8 @@ InstructionList	Connection::DiscardWhileCgi([[maybe_unused]]ssize_t recv_bytes){
 }
 
 InstructionList	Connection::AbortCgi(StateCGI& state_cgi, HttpStatusCode code){
-	InstructionList	instructions;
-
-	instructions = CloseCgiWriteFd(state_cgi);
-	instructions.Add(Action::StopWatching, state_cgi.pipe_read.fd());
-	instructions.Add(Action::WaitWritable, socket_.fd());
+	InstructionList	instructions = StopCgiIo(state_cgi);
+	
 	instructions.AddPid(Action::KillChild, state_cgi.child_pid);
 
 	state_ = StateWriting{BuildCgiError(code), 0};
@@ -374,10 +373,10 @@ InstructionList	Connection::AbortCgi(StateCGI& state_cgi, HttpStatusCode code){
 }
 
 InstructionList	Connection::CloseCgiWriteFd(StateCGI& state_cgi){
-	InstructionList instructions;
+	InstructionList instructions{};
 
 	if (!state_cgi.pipe_write.IsOpen())
-		return instructions;
+		return {};
 
 	instructions.Add(Action::StopWatching, state_cgi.pipe_write.fd());
 	state_cgi.pipe_write.Close();
@@ -393,9 +392,9 @@ InstructionList	Connection::HandleCgiDeadline(Clock::time_point now){
 }
 
 InstructionList	Connection::HandleReadTimeout(Clock::time_point now){
-	InstructionList	instructions;
-	bool		idle = now - last_activity_ > kIdleTimeout;
-	bool		slow_headers = false;
+	InstructionList	instructions{};
+	bool			idle = now - last_activity_ > kIdleTimeout;
+	bool			slow_headers = false;
 	
 	if (!http_parser_.HeadersComplete() && now - accepted_at_ > kHeaderTimeout)
 		slow_headers = true;
@@ -412,7 +411,7 @@ InstructionList	Connection::HandleReadTimeout(Clock::time_point now){
 }
 
 InstructionList	Connection::HandleWriteTimeout(Clock::time_point now){
-	InstructionList	instructions;
+	InstructionList	instructions{};
 
 	if (now - last_activity_ > kIdleTimeout){
 		LOG_WARN("timeout: idle send, fd=" + std::to_string(socket_.fd()), srv_id_);

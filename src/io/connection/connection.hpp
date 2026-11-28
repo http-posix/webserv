@@ -74,6 +74,7 @@ class Connection{
 
 		// methods
 		InstructionList	ProcessCgiOutput(StateCGI& cgi);
+		InstructionList	StopCgiIo(StateCGI& state_cgi);
 		InstructionList	DiscardWhileCgi(ssize_t recv_bytes);
 		InstructionList	AbortCgi(StateCGI& state_cgi, HttpStatusCode code);
 		InstructionList CloseCgiWriteFd(StateCGI& state_cgi);
