@@ -37,6 +37,24 @@ src/
 └── utils/           # Shared utilities (Logger, helper templates)
 ```
 
+### Folders
+
+A piece of code gets its own folder for one of two reasons:
+
+- It is an independent module. It does not depend on the code that uses
+  it and can be reused without changes (`io/socket/`, `utils/logger/`).
+- It is one unit of the project logic. Its files serve one responsibility
+  and only make sense together, even if it depends on other modules
+  (`io/connection/`, `http/router/`).
+
+Plain headers (structs, enums) and free-function helpers are flat files
+in the folder of the area they belong to (`http/request.hpp`,
+`io/instruction.hpp`, `utils/posix.hpp`).
+
+Inside a folder, the main file has the folder name. Other files drop the
+prefix because the path already says it (`connection/connection.hpp`,
+`connection/state.hpp`).
+
 ## 3. C++ Style Guide Summary
 
 This project uses a consistent set of Google-inspired C++ naming and
