@@ -1,4 +1,4 @@
-#include "utils/app_exception/app_exception.hpp"
+#include "utils/app_exception.hpp"
 #include "utils/logger/logger.hpp"
 #include "io/event_loop/signal_handler.hpp"
 

@@ -27,7 +27,7 @@ RFC -> "must if"
 #include "http/request.hpp"
 #include "http/response/response.hpp"
 #include "config/parser/parser.hpp"
-#include "io/connection/connection_info.hpp"
+#include "io/connection/info.hpp"
 
 #include <map>
 #include <string>

@@ -2,7 +2,7 @@
 #include "doctest.h"
 
 #include "app/server/server.hpp"
-#include "utils/app_exception/app_exception.hpp"
+#include "utils/app_exception.hpp"
 #include "config/parser/parser.hpp"
 
 #include <type_traits>

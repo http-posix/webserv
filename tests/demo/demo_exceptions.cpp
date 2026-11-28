@@ -1,4 +1,4 @@
-#include "utils/app_exception/app_exception.hpp"
+#include "utils/app_exception.hpp"
 #include "utils/logger/colors.hpp"
 
 #include <iostream>
