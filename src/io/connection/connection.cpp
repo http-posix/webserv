@@ -157,11 +157,11 @@ InstructionList	Connection::HandleCompleteRequest(){
 				instructions.Add(Action::WatchCgiWrite, cgi.pipe_write_fd());
 			instructions.Add(Action::WatchCgiRead, cgi.pipe_read_fd());
 			[[maybe_unused]] size_t body_size = request.body_.size();
-			state_ = StateCGI{cgi.pipe_read_fd(), 
+			state_ = StateCGI{posix::UniqueFd{cgi.pipe_read_fd()}, 
 								cgi.child_pid(),
 								{},
 								{Clock::now() + kCgiTimeout},
-								cgi.pipe_write_fd(),
+								posix::UniqueFd{cgi.pipe_write_fd()},
 								std::move(request.body_),
 								0
 							};
@@ -231,7 +231,7 @@ InstructionList	Connection::OnCgiReadable(){
 	StateCGI&						state_cgi = std::get<StateCGI>(state_);
 	std::array <char, kBufSize>		buf;
 
-	ssize_t bytes = ::read(state_cgi.pipe_read_fd, buf.data(), buf.size());
+	ssize_t bytes = ::read(state_cgi.pipe_read.fd(), buf.data(), buf.size());
 
 	if (bytes < 0){
 		LOG_ERROR("cgi: read failed fd=" + std::to_string(socket_.fd())
@@ -262,14 +262,14 @@ InstructionList	Connection::OnCgiWritable(){
 	InstructionList	instructions;
 	StateCGI&		state_cgi = std::get<StateCGI>(state_);
 	
-	if (state_cgi.pipe_write_fd == posix::kInvalidFd){
+	if (!state_cgi.pipe_write.IsOpen()){
 		return instructions;
 	}
 
 	const char*		data = state_cgi.body.data() + state_cgi.body_offset;
 	size_t			len = state_cgi.body.size() - state_cgi.body_offset;
 
-	ssize_t			write_bytes = ::write(state_cgi.pipe_write_fd, data, len);
+	ssize_t			write_bytes = ::write(state_cgi.pipe_write.fd(), data, len);
 
 	if (write_bytes < 0){
 		LOG_WARN("cgi: write failed, fd=" + std::to_string(socket_.fd())
@@ -301,14 +301,14 @@ int	Connection::cgi_read_fd() const noexcept {
 	const StateCGI* state_cgi = std::get_if<StateCGI>(&state_);
 	if (!state_cgi)
 		return posix::kInvalidFd;
-	return state_cgi->pipe_read_fd;
+	return state_cgi->pipe_read.fd();
 }
 
 int	Connection::cgi_write_fd() const noexcept {
 	const StateCGI* state_cgi = std::get_if<StateCGI>(&state_);
 	if (!state_cgi)
 		return posix::kInvalidFd;
-	return state_cgi->pipe_write_fd;
+	return state_cgi->pipe_write.fd();
 }
 
 
@@ -333,11 +333,9 @@ InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	const pid_t			pid = state_cgi.child_pid;
 
 	instructions = CloseCgiWriteFd(state_cgi);
-	instructions.Add(Action::StopWatching, state_cgi.pipe_read_fd);
+	instructions.Add(Action::StopWatching, state_cgi.pipe_read.fd());
 	instructions.Add(Action::WaitWritable, socket_.fd());
 	instructions.AddPid(Action::ReapChild, pid);
-
-	::close(state_cgi.pipe_read_fd); // Add proper close after fd-posix-refactoring
 
 	if (!HasHeaderEnd(state_cgi.output)){
 		LOG_WARN("cgi: no headers in output pid=" + std::to_string(pid)
@@ -362,17 +360,13 @@ InstructionList	Connection::DiscardWhileCgi([[maybe_unused]]ssize_t recv_bytes){
 	return {};
 }
 
-InstructionList	Connection::AbortCgi(const StateCGI& state_cgi, HttpStatusCode code){
+InstructionList	Connection::AbortCgi(StateCGI& state_cgi, HttpStatusCode code){
 	InstructionList	instructions;
 
-	instructions.Add(Action::StopWatching, state_cgi.pipe_read_fd);
+	instructions = CloseCgiWriteFd(state_cgi);
+	instructions.Add(Action::StopWatching, state_cgi.pipe_read.fd());
 	instructions.Add(Action::WaitWritable, socket_.fd());
 	instructions.AddPid(Action::KillChild, state_cgi.child_pid);
-	if (state_cgi.pipe_write_fd != posix::kInvalidFd){
-		instructions.Add(Action::StopWatching, state_cgi.pipe_write_fd);
-		::close(state_cgi.pipe_write_fd); // Add proper close after fd-posix-refactoring
-	}
-	::close(state_cgi.pipe_read_fd); // Add proper close after fd-posix-refactoring
 
 	state_ = StateWriting{BuildCgiError(code), 0};
 	last_activity_ = Clock::now();
@@ -382,17 +376,16 @@ InstructionList	Connection::AbortCgi(const StateCGI& state_cgi, HttpStatusCode c
 InstructionList	Connection::CloseCgiWriteFd(StateCGI& state_cgi){
 	InstructionList instructions;
 
-	if (state_cgi.pipe_write_fd == posix::kInvalidFd)
+	if (!state_cgi.pipe_write.IsOpen())
 		return instructions;
 
-	instructions.Add(Action::StopWatching, state_cgi.pipe_write_fd);
-	::close(state_cgi.pipe_write_fd);
-	state_cgi.pipe_write_fd = posix::kInvalidFd;
+	instructions.Add(Action::StopWatching, state_cgi.pipe_write.fd());
+	state_cgi.pipe_write.Close();
 	return instructions;
 }
 
 InstructionList	Connection::HandleCgiDeadline(Clock::time_point now){
-	const StateCGI&	state_cgi = std::get<StateCGI>(state_);
+	StateCGI&	state_cgi = std::get<StateCGI>(state_);
 	if (now < state_cgi.deadline_point)
 		return {};
 	LOG_WARN("cgi: timeout, pid=" + std::to_string(state_cgi.child_pid), srv_id_);
