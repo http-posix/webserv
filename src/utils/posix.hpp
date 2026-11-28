@@ -11,4 +11,5 @@ namespace posix {
 	inline constexpr int	kSuccess = 0;
 
 	bool	SetNonBlockingMode(int fd, const std::string& fd_type, const std::string& ctx="");
+	void	CloseFd(int& fd);
 }

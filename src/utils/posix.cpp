@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <cerrno>
 #include <cstring>
+#include <unistd.h>
 
 /* ========================================================================== */
 /*                               Public Functions                             */
@@ -30,4 +31,11 @@ bool	posix::SetNonBlockingMode(int fd, const std::string& fd_type, const std::st
 		return false;
 	}
 	return true;
+}
+
+void	posix::CloseFd(int& fd){
+	if (fd != kInvalidFd){
+		::close(fd);
+		fd = kInvalidFd;
+	}
 }
