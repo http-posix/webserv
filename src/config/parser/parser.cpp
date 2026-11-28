@@ -1,5 +1,4 @@
-//#include "../app_exception/app_exception.hpp"
-#include "../../utils/app_exception/app_exception.hpp"
+#include "../../utils/app_exception.hpp"
 #include "../tokenizer/tokenizer.hpp"
 #include "../../utils/logger/logger.hpp"
 #include "config/parser/parser.hpp"

@@ -1,4 +1,4 @@
-#include "io/connection/connection_state.hpp"
+#include "io/connection/state.hpp"
 #include "io/connection/connection.hpp"
 #include "io/instruction.hpp"
 #include "utils/logger/logger.hpp"
@@ -8,7 +8,7 @@
 #include "http/http_status_code.hpp"
 #include "config/parser/parser.hpp"
 #include "cgi/cgi.hpp"
-#include "utils/posix/posix.hpp"
+#include "utils/posix.hpp"
 
 #include <string>
 #include <sys/socket.h>

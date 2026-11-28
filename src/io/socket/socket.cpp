@@ -1,5 +1,5 @@
 #include "io/socket/socket.hpp"
-#include "utils/app_exception/app_exception.hpp"
+#include "utils/app_exception.hpp"
 #include "utils/logger/logger.hpp"
 
 #include <unistd.h>

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "io/connection/connection_state.hpp"
-#include "io/connection/connection_info.hpp"
+#include "io/connection/state.hpp"
+#include "io/connection/info.hpp"
 #include "io/instruction.hpp"
 #include "http/request.hpp"
 #include "http/parser/parser.hpp"
