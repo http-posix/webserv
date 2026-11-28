@@ -93,9 +93,9 @@ HttpStatusCode	Cgi::SpawnChild(){
 		execve(interpreter_.c_str(), argv_, cgi_env_.Envp());
 		std::_Exit(127);
 	}
-	CloseFd(stdout_pipe_[kWriteEnd]);
+	posix::CloseFd(stdout_pipe_[kWriteEnd]);
 	if (has_body_)
-		CloseFd(stdin_pipe_[kReadEnd]);
+		posix::CloseFd(stdin_pipe_[kReadEnd]);
 	return HttpStatusCode::OK;
 }
 
@@ -127,16 +127,9 @@ void	Cgi::BuildArgv(const std::string& script_filename){
 	argv_[1] = script_file_.data();
 }
 
-void	Cgi::CloseFd(int& fd){
-	::close(fd);
-	fd = posix::kInvalidFd;
-}
-
 void	Cgi::ClosePipeFds(std::array<int, 2>& fds){
-	for (int& fd : fds){
-		if (fd != posix::kInvalidFd)
-			CloseFd(fd);
-	}
+	posix::CloseFd(fds[kWriteEnd]);
+	posix::CloseFd(fds[kReadEnd]);
 }
 
 void	Cgi::CloseInheritedFds(){

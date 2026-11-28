@@ -22,8 +22,7 @@ Socket::Socket(){
 }
 
 Socket::~Socket(){
-	if (sockfd_ != posix::kInvalidFd)
-		::close(sockfd_);
+	posix::CloseFd(sockfd_);
 }
 
 // Wraps an already-open, valid fd from accept()
@@ -48,8 +47,7 @@ Socket::Socket(Socket&& other) noexcept:
 
 Socket& Socket::operator=(Socket&& other) noexcept{
 	if (this != &other){
-		if (sockfd_ != posix::kInvalidFd)
-			::close(sockfd_);
+		posix::CloseFd(sockfd_);
 		sockfd_ = other.sockfd_;
 		other.sockfd_ = posix::kInvalidFd;
 	}
@@ -61,7 +59,6 @@ Socket& Socket::operator=(Socket&& other) noexcept{
 Socket::Socket(int fd) {
 	sockfd_ = fd;
 	if (!posix::SetNonBlockingMode(sockfd_, "socket fd")){
-		::close(sockfd_);
-		sockfd_ = posix::kInvalidFd;
+		posix::CloseFd(sockfd_);
 	}
 }
