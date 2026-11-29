@@ -28,7 +28,7 @@ constexpr std::string_view kDefaultConfigPath = "config/default_config";
 void run_app(int argc, char **argv)
 {
 	if (argc > 2){
-		throw ConfigException("Too many arguments. Maximum one configuration file is allowed");
+		THROW(ConfigException, "Too many arguments. Maximum one configuration file is allowed");
 	}
 
 	Logger::GetInstance().PrintMsg("Welcome to Webserv of the http-posix team!");

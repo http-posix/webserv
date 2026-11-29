@@ -135,7 +135,7 @@ void	EventLoop::HandlePollError(){
 		return ;
 	}
 	if (err == EINVAL || err == EFAULT){
-		throw ServerException("poll failed: " + std::string(strerror(err)));
+		THROW(ServerException, "poll failed: " + std::string(strerror(err)));
 	}
 	LOG_WARN("poll failed, retrying: " + std::string(strerror(err)));
 }
