@@ -20,8 +20,8 @@ int main(int argc, char **argv){
 	catch(const std::bad_alloc& error){
 		std::cerr << "Error: can't allocate memory " << error.what() << "\n";
 	}
-	catch(const AppException& error){
-		// LOG_ERROR(std::string("AppException: ") + error.what());
+	catch(const AppException&){
+		// Already logged at the throw site by THROW
 	}
 	catch (const std::exception& error){
 		LOG_ERROR(std::string("Unexpected exception: ") + error.what());

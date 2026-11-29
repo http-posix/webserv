@@ -81,13 +81,13 @@ InstructionList	Connection::OnReadable(){
 
 	if (recv_bytes < 0){
 		LOG_WARN("recv failed, closing", LogCtx());
-		instructions.Add(Action::CloseConnection, socket_.fd());
+		instructions.AddFd(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
 	// if Connection disrupted with ctrl+C we go here too
 	if (recv_bytes == 0){
 		LOG_DEBUG("connection closed by peer", LogCtx());
-		instructions.Add(Action::CloseConnection, socket_.fd());
+		instructions.AddFd(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
 	if (InStateCgi()){
@@ -139,7 +139,7 @@ InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiReques
 	HttpStatusCode		status_code = cgi.SpawnChild();
 
 	if (status_code != HttpStatusCode::OK){
-		instructions.Add(Action::WaitWritable, socket_.fd());
+		instructions.AddFd(Action::WaitWritable, socket_.fd());
 		state_ = StateWriting{BuildCgiError(status_code), 0};
 		LOG_WARN("cgi spawn failed", LogCtx());
 		return instructions;
@@ -151,8 +151,8 @@ InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request){
 	InstructionList		instructions{};
 
 	if (cgi.pipe_write_fd() != posix::kInvalidFd)
-		instructions.Add(Action::WatchCgiWrite, cgi.pipe_write_fd());
-	instructions.Add(Action::WatchCgiRead, cgi.pipe_read_fd());
+		instructions.AddFd(Action::WatchCgiWrite, cgi.pipe_write_fd());
+	instructions.AddFd(Action::WatchCgiRead, cgi.pipe_read_fd());
 	[[maybe_unused]] size_t body_size = request.body_.size();
 	state_ = StateCGI{posix::UniqueFd{cgi.pipe_read_fd()}, 
 						cgi.child_pid(),
@@ -171,7 +171,7 @@ InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_reques
 	HttpResponse	response(server_config_, LogCtx());
 
 	response.BuildResponse(routed_request);
-	instructions.Add(Action::WaitWritable, socket_.fd());
+	instructions.AddFd(Action::WaitWritable, socket_.fd());
 	state_ = StateWriting{response.Serialize(), 0};
 	LOG_DEBUG("request parsed", LogCtx());
 	return instructions;
@@ -183,7 +183,7 @@ InstructionList Connection::HandleErrorResponse(int status_code)
 	HttpResponse		response(server_config_, LogCtx());
 
 	response.BuildErrorResponse(status_code);
-	instructions.Add(Action::WaitWritable, socket_.fd());
+	instructions.AddFd(Action::WaitWritable, socket_.fd());
 	state_ = StateWriting{response.Serialize(), 0};
 	LOG_DEBUG("error " + std::to_string(status_code), LogCtx());
 	return instructions;
@@ -205,7 +205,7 @@ InstructionList	Connection::OnWritable(){
 		// Track an error
 		// can't use errno, so just close conenction
 		LOG_WARN("send failed, closing", LogCtx());
-		instructions.Add(Action::CloseConnection, socket_.fd());
+		instructions.AddFd(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
 
@@ -216,7 +216,7 @@ InstructionList	Connection::OnWritable(){
 
 	if (w.offset == w.buffer.size()){
 		LOG_DEBUG("response fully sent, closing", LogCtx());
-		instructions.Add(Action::CloseConnection, socket_.fd());
+		instructions.AddFd(Action::CloseConnection, socket_.fd());
 		// when keep alive logic will be implemented
 		// state_ = StateReading{};
 		// instructions.Add(Action::WaitReadable, socket_.fd());
@@ -240,7 +240,7 @@ InstructionList	Connection::OnCgiReadable(){
 			return AbortCgi(state_cgi, HttpStatusCode::BadGateway);
 		}
 		state_cgi.output.append(buf.data(), bytes); // bytes automatically will be casted to the size_t
-		return {}; // like in OnReadable() no instructions, because we are waiting for more data
+		return {}; // no instructions, because we are waiting for more data
 	}
 	return ProcessCgiOutput(state_cgi);
 }
@@ -280,10 +280,6 @@ InstructionList	Connection::OnCgiWritable(){
 /* ========================================================================== */
 /*                             Accessors & Mutators                           */
 /* ========================================================================== */
-
-const std::string	Connection::srv_id() const noexcept {
-	return srv_id_;
-}
 
 bool	Connection::InStateCgi() const noexcept {
 	return std::holds_alternative<StateCGI>(state_);
@@ -326,15 +322,11 @@ LogContext	Connection::LogCtx() const {
 
 	// Each value has the same width, so the next field lines up
 	std::string	fields = "conn=" + Logger::FillWithSpaces(std::to_string(conn_id_), 3)
-						+ " fd=" + Logger::FillWithSpaces(std::to_string(socket_.fd()), 3)
-						+ " " + Logger::FillWithSpaces(state, 5)
-						+ " pid=" + pid;
+							+ " fd=" + Logger::FillWithSpaces(std::to_string(socket_.fd()), 3)
+							+ " " + Logger::FillWithSpaces(state, 5)
+							+ " pid=" + pid;
 	return LogContext(srv_id_, fields);
 }
-
-// const ServerConfig&	Connection::server_config() const noexcept{1
-// 	return *server_config_;
-// }
 
 /* ========================================================================== */
 /*                              Private Methods                               */
@@ -362,8 +354,8 @@ InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 InstructionList	Connection::StopCgiIo(StateCGI& state_cgi){
 	InstructionList	instructions = CloseCgiWriteFd(state_cgi);
 
-	instructions.Add(Action::StopWatching, state_cgi.pipe_read.fd());
-	instructions.Add(Action::WaitWritable, socket_.fd());
+	instructions.AddFd(Action::StopWatching, state_cgi.pipe_read.fd());
+	instructions.AddFd(Action::WaitWritable, socket_.fd());
 
 	return instructions;
 }
@@ -389,7 +381,7 @@ InstructionList	Connection::CloseCgiWriteFd(StateCGI& state_cgi){
 	if (!state_cgi.pipe_write.IsOpen())
 		return {};
 
-	instructions.Add(Action::StopWatching, state_cgi.pipe_write.fd());
+	instructions.AddFd(Action::StopWatching, state_cgi.pipe_write.fd());
 	state_cgi.pipe_write.Close();
 	return instructions;
 }
@@ -415,7 +407,7 @@ InstructionList	Connection::HandleReadTimeout(Clock::time_point now){
 		if (slow_headers)
 			reason = "headers";
 		LOG_WARN("timeout: " + reason, LogCtx());
-		instructions.Add(Action::CloseConnection, socket_.fd());
+		instructions.AddFd(Action::CloseConnection, socket_.fd());
 	}
 	return instructions;
 }
@@ -425,7 +417,7 @@ InstructionList	Connection::HandleWriteTimeout(Clock::time_point now){
 
 	if (now - last_activity_ > kIdleTimeout){
 		LOG_WARN("timeout: idle send", LogCtx());
-		instructions.Add(Action::CloseConnection, socket_.fd());
+		instructions.AddFd(Action::CloseConnection, socket_.fd());
 	}
 	return instructions;
 }

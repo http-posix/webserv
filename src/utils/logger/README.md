@@ -35,7 +35,7 @@ Every macro takes the message first. The second argument is optional: a `LogCont
 You can pass a plain string (like `srv_id_`). It becomes a `LogContext` with only `srv_id` set.
 
 `Connection::LogCtx()` builds the full context of a connection:
- - `conn` — connection number. Starts at 1 and is never reused, even if the fd is.
+ - `conn` — connection number. Starts at 1 and keeps growing, so a reused fd gets a new number.
  - `fd` — socket fd of the connection
  - `STATE` — `READ`, `WRITE` or `CGI`
  - `pid` — CGI child process, `-` when not in CGI
@@ -68,3 +68,23 @@ Run `make demo` to see it in action.
 **Notes**
  - STDERR contains ANSI codes, while file output does not.
  - PrintMsg writes to stdout and is meant for user-facing greetings, not for log records.
+
+___
+  
+```
+Server            srv_id_ = "127.0.0.1:8080"   (a string, built once in BuildSrvId)
+   │
+   │  on accept, EventLoop passes l.srv_id() and the connection number
+   ▼
+Connection        srv_id_ (a copy of the string) + conn_id_
+                  LogCtx() builds a new LogContext on each call:
+                  srv_id_ + "conn fd STATE pid"
+   │
+   │  passes LogCtx() when it creates them
+   ▼
+Cgi, HttpRouter,  log_ctx_ (a ready LogContext, a snapshot taken in READ state)
+HttpResponse,
+HttpParser
+```
+  EventLoop stores no context: it uses l.srv_id() for listener logs
+and conn.LogCtx() for connection logs.

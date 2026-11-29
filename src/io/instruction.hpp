@@ -35,7 +35,7 @@ struct InstructionList{
 	std::array<Instruction, kMaxInstructions>	list;
 	int											count = 0;
 
-	void Add(Action action, int target_fd){
+	void AddFd(Action action, int target_fd){
 		assert(count < kMaxInstructions);
 		assert(!IsPidAction(action));
 		list[count] = {action, target_fd, posix::kInvalidPid};
