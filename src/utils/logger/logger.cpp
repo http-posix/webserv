@@ -14,13 +14,6 @@ namespace {
 	constexpr size_t	kSrvWidth = 18;			// [127.0.0.1:8080]
 	constexpr size_t	kFieldsWidth = 32;		// conn=1   fd=6   READ  pid=-
 
-	// Adds spaces on the right up to width. Longer text stays as is.
-	std::string	FillWithSpaces(const std::string& text, size_t width){
-		if (text.size() >= width)
-			return text;
-		return text + std::string(width - text.size(), ' ');
-	}
-
 	std::string CurrentTime() {
 
 		auto		time_point = std::chrono::system_clock::now();
@@ -133,6 +126,12 @@ void Logger::Log(LogLevel level, const char *file, int line, const std::string &
 				file_ << std::flush;
 		}
 	#endif
+}
+
+std::string	Logger::FillWithSpaces(const std::string& text, size_t width){
+	if (text.size() >= width)
+		return text;
+	return text + std::string(width - text.size(), ' ');
 }
 
 void	Logger::PrintMsg(const std::string& msg){

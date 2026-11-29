@@ -9,6 +9,7 @@
 #include "config/parser/parser.hpp"
 #include "http/http_status_code.hpp"
 #include "cgi/cgi.hpp"
+#include "utils/logger/logger.hpp"
 
 #include <sys/types.h>
 #include <chrono>
@@ -30,7 +31,7 @@
 class Connection{
 	public:
 		Connection() = delete;
-		Connection(Socket socket, const ConnInfo& conn_info,
+		Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
 					const std::string& srv_id, const ServerConfig& server_config);
 		~Connection() = default;
 
@@ -54,6 +55,7 @@ class Connection{
 		int					cgi_read_fd() const noexcept;
 		int					cgi_write_fd() const noexcept;
 		pid_t				cgi_pid() const noexcept;
+		LogContext			LogCtx() const;
 		// const ServerConfig&	server_config() const noexcept;
 
 	private:
@@ -63,6 +65,7 @@ class Connection{
 		static constexpr std::chrono::seconds	kCgiTimeout{20};
 		static constexpr size_t					kMaxCgiOutput = 10 * 1024 * 1024; // 2^10 = 1024 
 
+		size_t				conn_id_;	// unique per accepted connection, starts at 1
 		Socket				socket_;
 		ConnInfo			conn_info_;
 		std::string			srv_id_;

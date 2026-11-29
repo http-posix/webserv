@@ -32,6 +32,8 @@ class Logger {
 
 		void Log(LogLevel level, const char* file, int line, const std::string& msg, const LogContext& ctx = {});
 		static void PrintMsg(const std::string& msg);
+		// Adds spaces on the right up to width. Longer text stays as is.
+		static std::string	FillWithSpaces(const std::string& text, size_t width);
 
 	private:
 		Logger();
