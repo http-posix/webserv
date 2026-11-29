@@ -166,7 +166,7 @@ void	Server::ListenSocket(){
 }
 
 void	Server::BuildSrvId(){
-	srv_id_ = "[" + host_ + ":" + std::to_string(port_) + " fd=" + std::to_string(socket_.fd()) + "]";
+	srv_id_ = host_ + ":" + std::to_string(port_);
 }
 
 // int getaddrinfo(
