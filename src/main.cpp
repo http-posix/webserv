@@ -21,7 +21,7 @@ int main(int argc, char **argv){
 		std::cerr << "Error: can't allocate memory " << error.what() << "\n";
 	}
 	catch(const AppException& error){
-		LOG_ERROR(std::string("AppException: ") + error.what());
+		// LOG_ERROR(std::string("AppException: ") + error.what());
 	}
 	catch (const std::exception& error){
 		LOG_ERROR(std::string("Unexpected exception: ") + error.what());

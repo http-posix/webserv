@@ -3,6 +3,8 @@
 #include "utils/logger/logger.hpp"
 
 #include <unistd.h>
+#include <cerrno>
+#include <cstring>
 #include <cassert>
 
 // sockfd = socket(int socket_family, int socket_type, int protocol);
@@ -11,13 +13,12 @@
 Socket::Socket(){
 	sockfd_ = ::socket(default_domain, default_type, default_protocol); 
 	if (sockfd_ == posix::kInvalidFd){
-		LOG_ERROR("Socket constructor");
-		throw  ServerException("Socket fails");
+		THROW(ServerException, "Socket fails: " + std::string(strerror(errno)));
 	}
 	if (!posix::SetNonBlockingMode(sockfd_, "socket fd")){
 		// LOG_ERROR() happened in SetNonBlockingMode()
 		::close(sockfd_);
-		throw  ServerException("Failed to set socket into non-blocking mode");
+		THROW(ServerException, "Failed to set socket into non-blocking mode");
 	}
 }
 

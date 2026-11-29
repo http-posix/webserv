@@ -23,7 +23,7 @@ ConfigParser::ConfigParser(const std::string& filename) : tokenizer_("")
 	if (readFile(filename) != 0)
 	{
 		std::cerr << "Failed to open configuration file: " + filename << std::endl;
-		throw ConfigException("Failed to open configuration file: " + filename);
+		THROW(ConfigException, "Failed to open configuration file: " + filename);
 	}
 }
 
@@ -72,9 +72,9 @@ std::vector<std::string> ConfigParser::collectUntil(const std::string& stop)
 	while (pos_.value != stop)
 	{
 		if (pos_.type == ConfigToken::EndOfFile)
-			throw ConfigException("Unexpected end of file, expected '" + stop + "'.");
+			THROW(ConfigException, "Unexpected end of file, expected '" + stop + "'.");
 		if (pos_.value == "\n")
-			throw ConfigException("Unexpected End of Line, expected '" + stop + "'");
+			THROW(ConfigException, "Unexpected End of Line, expected '" + stop + "'");
 		values.push_back(pos_.value);
 		pos_ = tokenizer_.next();
 	}
@@ -85,7 +85,7 @@ std::vector<std::string> ConfigParser::collectUntil(const std::string& stop)
 void ConfigParser::expect(const std::string& value)
 {
 	if (pos_.value != value)
-		throw ConfigException("Expected '" + value + "' but got '" + pos_.value + "'.");
+		THROW(ConfigException, "Expected '" + value + "' but got '" + pos_.value + "'.");
 	pos_ = tokenizer_.next();
 }
 
@@ -107,10 +107,10 @@ int ConfigParser::parseInt(const std::string& value)
 	}
 	catch (const std::exception&)
 	{
-		throw ConfigException("Invalid number '" + value + "'.");
+		THROW(ConfigException, "Invalid number '" + value + "'.");
 	}
 	if (idx != value.size())
-		throw ConfigException("Invalid number '" + value + "'.");
+		THROW(ConfigException, "Invalid number '" + value + "'.");
 	return (static_cast<int>(result));
 }
 
@@ -124,10 +124,10 @@ size_t ConfigParser::parseSize(const std::string& value)
 	}
 	catch (const std::exception&)
 	{
-		throw ConfigException("Invalid size '" + value + "'.");
+		THROW(ConfigException, "Invalid size '" + value + "'.");
 	}
 	if (idx != value.size())
-		throw ConfigException("Invalid size '" + value + "'.");
+		THROW(ConfigException, "Invalid size '" + value + "'.");
 	return (static_cast<size_t>(result));
 }
 
@@ -143,7 +143,7 @@ size_t ConfigParser::applyUnit(size_t value, const std::string& unit)
 		return (value * 1024 * 1024);
 	if (normalized == "g" || normalized == "gb")
 		return (value * 1024 * 1024 * 1024);
-	throw ConfigException("Unknown size unit '" + unit + "'.");
+	THROW(ConfigException, "Unknown size unit '" + unit + "'.");
 }
 
 void	ConfigParser::createServerConfig()
@@ -153,18 +153,18 @@ void	ConfigParser::createServerConfig()
 	while (pos_.value != "}")
 	{
 		if (pos_.type == ConfigToken::EndOfFile)
-			throw ConfigException("Unterminated 'server' block, expected '}'.");
+			THROW(ConfigException, "Unterminated 'server' block, expected '}'.");
 
 		if (pos_.value == "listen")
 		{
 			pos_ = tokenizer_.next();
 			if (pos_.type != ConfigToken::Number)
-				throw ConfigException("Expected a port number after 'listen'.");
+				THROW(ConfigException, "Expected a port number after 'listen'.");
 			int port = parseInt(pos_.value);
 			if (port < 0 || port > 65535)
-				throw ConfigException("Port out of range: '" + pos_.value + "'.");
+				THROW(ConfigException, "Port out of range: '" + pos_.value + "'.");
 			if (port == 0)
-				throw ConfigException("Port 0 should not be used for legitimate purposes");
+				THROW(ConfigException, "Port 0 should not be used for legitimate purposes");
 			server_config.listen_ports.push_back(static_cast<uint16_t>(port));
 			pos_ = tokenizer_.next();
 			expect(";");
@@ -173,31 +173,31 @@ void	ConfigParser::createServerConfig()
 		{
 			server_config.hostname = join(collectUntil(";"));
 			if (server_config.hostname.empty())
-				throw ConfigException("Empty 'hostname' directive.");
+				THROW(ConfigException, "Empty 'hostname' directive.");
 		}
 		else if (pos_.value == "root")
 		{
 			server_config.root = join(collectUntil(";"));
 			if (server_config.root.empty())
-				throw ConfigException("Empty 'root' directive.");
+				THROW(ConfigException, "Empty 'root' directive.");
 		}
 		else if (pos_.value == "index")
 		{
 			server_config.index = join(collectUntil(";"));
 			if (server_config.index.empty())
-				throw ConfigException("Empty 'index' directive.");
+				THROW(ConfigException, "Empty 'index' directive.");
 		}
 		else if (pos_.value == "client_max_body_size")
 		{
 			pos_ = tokenizer_.next();
 			if (pos_.type != ConfigToken::Number)
-				throw ConfigException("Expected a number after 'client_max_body_size'.");
+				THROW(ConfigException, "Expected a number after 'client_max_body_size'.");
 			size_t result = parseSize(pos_.value);
 			pos_ = tokenizer_.next();
 			if (pos_.value != ";")
 			{
 				if (pos_.type != ConfigToken::Identifier)
-					throw ConfigException("Expected ';' after 'client_max_body_size'.");
+					THROW(ConfigException, "Expected ';' after 'client_max_body_size'.");
 				result = applyUnit(result, pos_.value);
 				pos_ = tokenizer_.next();
 			}
@@ -209,27 +209,27 @@ void	ConfigParser::createServerConfig()
 		{
 			pos_ = tokenizer_.next();
 			if (pos_.type != ConfigToken::Number)
-				throw ConfigException("Expected a status code after 'error_page'.");
+				THROW(ConfigException, "Expected a status code after 'error_page'.");
 
 			int code = parseInt(pos_.value);
 			if (code < 400 || code > 599)
-				throw ConfigException("Error page: " + pos_.value + " out of range (400-599)");
+				THROW(ConfigException, "Error page: " + pos_.value + " out of range (400-599)");
 
 			ConfigToken temp_pos;
 			temp_pos = tokenizer_.checkNext();
 			if (temp_pos.type == ConfigToken::Number)
-				throw ConfigException("Error number cannot be followed by another error number.");
+				THROW(ConfigException, "Error number cannot be followed by another error number.");
 
 			std::string path = join(collectUntil(";"));
 			if (path.empty())
-				throw ConfigException("Empty path in 'error_page' directive.");
+				THROW(ConfigException, "Empty path in 'error_page' directive.");
 			server_config.error_pages[code] = path;
 		}
 		else if (pos_.value == "location")
 		{
 			std::string uri = join(collectUntil("{"));
 			if (uri.empty())
-				throw ConfigException("Missing URI for 'location' directive.");
+				THROW(ConfigException, "Missing URI for 'location' directive.");
 			LocationConfig location;
 			location.uri_path = uri;
 			createLocationConfig(location);
@@ -237,14 +237,14 @@ void	ConfigParser::createServerConfig()
 		}
 		else
 		{
-			throw ConfigException("Unexpected token '" + pos_.value + "' in 'server' block.");
+			THROW(ConfigException, "Unexpected token '" + pos_.value + "' in 'server' block.");
 		}
 	}
 	// Check if server block has necessary information to function.
 	if (server_config.hostname.empty())
-		throw (ConfigException("Server block requires a hostname! (hostname <ipv4>;)"));
+		THROW(ConfigException, "Server block requires a hostname! (hostname <ipv4>;)");
 	if (server_config.listen_ports.empty())
-		throw (ConfigException("Server block requires at least one port! (listen <nbr>;)"));
+		THROW(ConfigException, "Server block requires at least one port! (listen <nbr>;)");
 	if (server_config.root.empty())
 	{
 		LOG_WARN("No root defined for server block; using `www` as default.");
@@ -264,7 +264,7 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 	while (pos_.value != "}")
 	{
 		if (pos_.type == ConfigToken::EndOfFile)
-			throw ConfigException("Unterminated 'location' block, expected '}'.");
+			THROW(ConfigException, "Unterminated 'location' block, expected '}'.");
 
 		if (pos_.value == "methods")
 		{
@@ -276,23 +276,23 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 				if (values[i] == "GET" || values[i] == "POST" || values[i] == "DELETE")
 					location.allowed_methods.push_back(values[i]);
 				else
-					throw (ConfigException(values[i] + " is not a valid method (GET/POST/DELETE)."));
+					THROW(ConfigException, values[i] + " is not a valid method (GET/POST/DELETE).");
 			}
 			if (location.allowed_methods.empty())
-				throw ConfigException("Empty 'methods' directive.");
+				THROW(ConfigException, "Empty 'methods' directive.");
 		}
 
 		else if (pos_.value == "return")
 		{
 			pos_ = tokenizer_.next();
 			if (pos_.type != ConfigToken::Number)
-				throw ConfigException("Expected a status code after 'return'.");
+				THROW(ConfigException, "Expected a status code after 'return'.");
 			int code = parseInt(pos_.value);
 			if (code < 300 || code > 399)
-				throw ConfigException("Redirection code: " + pos_.value + "out of range (300-399)");
+				THROW(ConfigException, "Redirection code: " + pos_.value + "out of range (300-399)");
 			std::string url = join(collectUntil(";"));
 			if (url.empty())
-				throw ConfigException("Empty URL in 'return' directive.");
+				THROW(ConfigException, "Empty URL in 'return' directive.");
 			location.redirection = std::make_pair(code, url);
 		}
 
@@ -300,7 +300,7 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 		{
 			location.root = join(collectUntil(";"));
 			if (location.root.empty())
-				throw ConfigException("Empty 'root' directive in location '" + location.uri_path + "'.");
+				THROW(ConfigException, "Empty 'root' directive in location '" + location.uri_path + "'.");
 			if (location.root.back() != '/')
 				location.root += "/";
 		}
@@ -308,7 +308,7 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 		{
 			location.index = join(collectUntil(";"));
 			if (location.index.empty())
-				throw ConfigException("Empty 'index' directive in location '" + location.uri_path + "'.");
+				THROW(ConfigException, "Empty 'index' directive in location '" + location.uri_path + "'.");
 		}
 		else if (pos_.value == "autoindex")
 		{
@@ -318,7 +318,7 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 			else if (pos_.value == "off")
 				location.autoindex = false;
 			else
-				throw ConfigException("Expected 'on' or 'off' after 'autoindex'.");
+				THROW(ConfigException, "Expected 'on' or 'off' after 'autoindex'.");
 			pos_ = tokenizer_.next();
 			expect(";");
 		}
@@ -330,7 +330,7 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 			else if (pos_.value == "off")
 				location.upload_enable = false;
 			else
-				throw ConfigException("Expected 'on' or 'off' after 'upload_enable'.");
+				THROW(ConfigException, "Expected 'on' or 'off' after 'upload_enable'.");
 			pos_ = tokenizer_.next();
 			expect(";");
 		}
@@ -338,28 +338,28 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 		{
 			location.upload_location = join(collectUntil(";"));
 			if (location.upload_location.empty())
-				throw ConfigException("Empty 'upload_store' directive in location '" + location.uri_path + "'.");
+				THROW(ConfigException, "Empty 'upload_store' directive in location '" + location.uri_path + "'.");
 		}
 		else if (pos_.value == "cgi")
 		{
 			pos_ = tokenizer_.next();
 			if (pos_.type != ConfigToken::Identifier)
-				throw (ConfigException("Expected Identifier but got " + pos_.value));
+				THROW(ConfigException, "Expected Identifier but got " + pos_.value);
 			std::string extension = pos_.value;
 			if (extension[0] != '.')
-				throw (ConfigException("CGI Extension must start with '.' (got " + extension + ")"));
+				THROW(ConfigException, "CGI Extension must start with '.' (got " + extension + ")");
 			pos_ = tokenizer_.next();
 			extension += pos_.value;
 			if (extension.size() < 2)
-				throw (ConfigException("CGI Extension needs more than just a '.'"));
+				THROW(ConfigException, "CGI Extension needs more than just a '.'");
 			std::string interpreter = join(collectUntil(";"));
 			if (interpreter.empty())
-				throw(ConfigException("Empty interpreter in cgi line."));
+				THROW(ConfigException, "Empty interpreter in cgi line.");
 			location.cgi_extension[extension] = interpreter;
 		}
 		else
 		{
-			throw ConfigException("Unexpected token '" + pos_.value + "' in location '" + location.uri_path + "'.");
+			THROW(ConfigException, "Unexpected token '" + pos_.value + "' in location '" + location.uri_path + "'.");
 		}
 	}
 	pos_ = tokenizer_.next();
@@ -368,7 +368,7 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 void ConfigParser::parseFromString()
 {
 	if (file_string_.empty())
-		throw ConfigException("Configuration file is empty.");
+		THROW(ConfigException, "Configuration file is empty.");
 	removeComments();
 
 	config_.servers.clear();
@@ -381,18 +381,18 @@ void ConfigParser::parseFromString()
 		{
 			pos_ = tokenizer_.next();
 			if (pos_.type != ConfigToken::Symbol || pos_.value != "{")
-				throw ConfigException("Expected '{' after 'server' keyword.");
+				THROW(ConfigException, "Expected '{' after 'server' keyword.");
 			pos_ = tokenizer_.next();
 			createServerConfig();
 		}
 		else
 		{
-			throw ConfigException("Unexpected token '" + pos_.value + "' outside a 'server' block.");
+			THROW(ConfigException, "Unexpected token '" + pos_.value + "' outside a 'server' block.");
 		}
 	}
 
 	if (config_.servers.empty())
-		throw ConfigException("Configuration must contain at least one 'server' block.");
+		THROW(ConfigException, "Configuration must contain at least one 'server' block.");
 }
 
 const Config& ConfigParser::getConfig() const
@@ -409,7 +409,7 @@ Config ParseConfig(std::string config_path)
 	ConfigParser cp;
 
 	if (cp.readFile(config_path) != 0)
-		throw ConfigException("Failed to open configuration file: " + config_path);
+		THROW(ConfigException, "Failed to open configuration file: " + config_path);
 	cp.parseFromString();
 
 	return (cp.getConfig());

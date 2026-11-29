@@ -31,8 +31,8 @@ std::vector<Server> CreateListeners(const Config& configs){
 		for (uint16_t port : obj.listen_ports){
 			[[maybe_unused]] auto [ignored_iter, insert_result] = unique_pairs.insert({obj.hostname, port});
 			if (!insert_result){
-				LOG_ERROR("Duplicate configuration detected for server: " + obj.hostname + ":" + std::to_string(port));
-				throw ServerException("Cannot bind multiple servers to the same host:port. Virtual hosts are not supported.");
+				THROW(ServerException, "Duplicate configuration detected for server: " + obj.hostname + ":" + std::to_string(port)
+					+ ". Cannot bind multiple servers to the same host:port. Virtual hosts are not supported.");
 			}
 			listeners.push_back(Server(obj.hostname, port, obj));
 			LOG_INFO("Server built for: " + obj.hostname + ":" + std::to_string(port));
@@ -82,8 +82,7 @@ namespace {
 		);
 
 		if (ret_code != posix::kSuccess){
-			LOG_ERROR("getaddrinfo() failed for " + host + ":" + std::to_string(port) + " | Error: " + std::string(::gai_strerror(ret_code)));
-			throw ServerException("Failed to resolve server address configuration");
+			THROW(ServerException, "getaddrinfo() failed for " + host + ":" + std::to_string(port) + " | Error: " + std::string(::gai_strerror(ret_code)));
 			}
 		return AddrinfoGuard(res);
 	}
@@ -144,8 +143,7 @@ void	Server::SetupSocketOptions(){
 		sizeof(option_value)
 	);
 	if (ret_code == posix::kSyscallError){
-		LOG_ERROR("setsockopt() failed to set SO_REUSEADDR: " + std::string(strerror(errno)));
-		throw ServerException("Failed to configure socket options");
+		THROW(ServerException, "setsockopt() failed to set SO_REUSEADDR: " + std::string(strerror(errno)));
 	}
 }
 
@@ -156,16 +154,14 @@ void	Server::BindSocket(const sockaddr* ai_addr, socklen_t ai_addrlen){
 		ai_addrlen
 	);
 	if (ret_code == posix::kSyscallError){
-		LOG_ERROR("bind() failed for " + host_ + ":" + std::to_string(port_) + ": " + std::string(strerror(errno)));
-		throw ServerException("Failed to bind socket to address");
+		THROW(ServerException, "bind() failed for " + host_ + ":" + std::to_string(port_) + ": " + std::string(strerror(errno)));
 	}
 }
 
 void	Server::ListenSocket(){
 	int ret_code = ::listen(socket_.fd(), SOMAXCONN);
 	if (ret_code == posix::kSyscallError){
-		LOG_ERROR("listen() failed on socket fd " + std::to_string(socket_.fd()) + ": " + std::string(strerror(errno)));
-		throw ServerException("Failed to put server into listening mode");
+		THROW(ServerException, "listen() failed on socket fd " + std::to_string(socket_.fd()) + ": " + std::string(strerror(errno)));
 	}
 }
 

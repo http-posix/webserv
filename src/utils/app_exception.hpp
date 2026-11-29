@@ -10,6 +10,8 @@
 
 // Explicit keyword used for safety so we can't accidentally pass string as parameter 
 
+#include "utils/logger/logger.hpp"
+
 #include <stdexcept>
 #include <string>
 
@@ -37,3 +39,5 @@ class CgiException : public AppException {
 	public:
 		using AppException::AppException;
 };
+
+#define THROW(ExType, msg) { LOG_ERROR(msg); throw ExType(msg); }
