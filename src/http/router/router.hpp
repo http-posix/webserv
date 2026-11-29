@@ -2,6 +2,7 @@
 
 #include "config/structures.hpp"
 #include "http/request.hpp"
+#include "utils/logger/logger.hpp"
 
 #include <optional>
 #include <string>
@@ -18,6 +19,8 @@
 class HttpRouter
 {
 	private :
+		LogContext	log_ctx_;	// context of the Connection, for logs
+
 		// References for easy access in Helper functions
 		const HttpRequest& req_;
 		const ServerConfig* srv_cfg_;
@@ -63,7 +66,7 @@ class HttpRouter
 		bool IsDir(std::string path);
 		bool IsCgi(std::string path);
 	public :
-		HttpRouter(const HttpRequest& req, const ServerConfig* cfg);
+		HttpRouter(const HttpRequest& req, const ServerConfig* cfg, const LogContext& log_ctx);
 
 		std::optional<CgiRequest> TryGetCgiRequest() const;
 		const RoutedRequest& GetRoutedRequest() const;

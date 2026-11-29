@@ -5,6 +5,7 @@
 #include "config/structures.hpp"
 #include "http/request.hpp"
 #include "config/parser/parser.hpp"
+#include "utils/logger/logger.hpp"
 
 // Simple response abstraction. Grows to support error pages,
 // redirections, autoindex, CGI etc.
@@ -12,6 +13,7 @@ class HttpResponse
 {
 	private :
 		const ServerConfig* srv_cfg_;
+		LogContext			log_ctx_;	// context of the Connection, for logs
 
 		int			status_code_ = -1;
 		std::string status_text_;
@@ -45,7 +47,7 @@ class HttpResponse
 		
 		void BuildResponse(const RoutedRequest& req);
 		void BuildErrorResponse(int status_code);
-		HttpResponse(const ServerConfig* cfg) : srv_cfg_(cfg){};
+		HttpResponse(const ServerConfig* cfg, const LogContext& log_ctx) : srv_cfg_(cfg), log_ctx_(log_ctx){};
 		// Serializes the response into a raw HTTP/1.1 wire format string
 		std::string	Serialize() const;
 };
