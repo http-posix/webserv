@@ -8,6 +8,7 @@
 #include "io/socket/socket.hpp"
 #include "config/parser/parser.hpp"
 #include "http/http_status_code.hpp"
+#include "cgi/cgi.hpp"
 
 #include <sys/types.h>
 #include <chrono>
@@ -74,6 +75,9 @@ class Connection{
 
 		// methods
 		InstructionList	ProcessCgiOutput(StateCGI& cgi);
+		InstructionList	HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request);
+		InstructionList	EnterCgiState(Cgi& cgi, HttpRequest& request);
+		InstructionList	HandleStaticRoute(const RoutedRequest& routed_request);
 		InstructionList	StopCgiIo(StateCGI& state_cgi);
 		InstructionList	DiscardWhileCgi(ssize_t recv_bytes);
 		InstructionList	AbortCgi(StateCGI& state_cgi, HttpStatusCode code);

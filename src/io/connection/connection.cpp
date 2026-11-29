@@ -7,7 +7,6 @@
 #include "http/http_status_code.hpp"
 #include "http/http_status_code.hpp"
 #include "config/parser/parser.hpp"
-#include "cgi/cgi.hpp"
 #include "utils/posix.hpp"
 
 #include <string>
@@ -125,52 +124,59 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 }
 
 InstructionList	Connection::HandleCompleteRequest(){
-	InstructionList		instructions{};
 	HttpRequest			request = http_parser_.GetRequest();
 	HttpRouter			router(request, server_config_);
+	const auto			cgi_req = router.TryGetCgiRequest();
 
-	auto routed_request = router.GetRoutedRequest();
-	if (routed_request != std::nullopt){
-			HttpResponse			response(server_config_);
+	if (cgi_req != std::nullopt)
+		return HandleCgiRoute(request, *cgi_req);
+	return HandleStaticRoute(router.GetRoutedRequest());
+}
 
-			response.BuildResponse(*routed_request);
-			instructions.Add(Action::WaitWritable, socket_.fd());
-			state_ = StateWriting{response.Serialize(), 0};
-			LOG_DEBUG("reading: request parsed -> writing fd=" + std::to_string(socket_.fd()), srv_id_);
+InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request){
+	InstructionList		instructions{};
+	Cgi					cgi(conn_info_, request, cgi_request, srv_id_);
+	HttpStatusCode		status_code = cgi.SpawnChild();
+
+	if (status_code != HttpStatusCode::OK){
+		instructions.Add(Action::WaitWritable, socket_.fd());
+		state_ = StateWriting{BuildCgiError(status_code), 0};
+		LOG_WARN("reading: cgi spawn failed fd=" + std::to_string(socket_.fd()), srv_id_);
+		return instructions;
 	}
-	else{
-		auto cgi_request = router.GetCgiRequest();
-		// invariant from router
-		assert(cgi_request != std::nullopt);
-	
-		Cgi	cgi(conn_info_, request, *cgi_request, srv_id_);
-		HttpStatusCode	status_code = cgi.SpawnChild();
-	
-		if (status_code != HttpStatusCode::OK){
-			// TODO check flow for dynamic resources
-			instructions.Add(Action::WaitWritable, socket_.fd());
-			state_ = StateWriting{BuildCgiError(status_code), 0};
-			LOG_WARN("reading: cgi spawn failed fd=" + std::to_string(socket_.fd()), srv_id_);
-		}
-		else{
-			if (cgi.pipe_write_fd() != posix::kInvalidFd)
-				instructions.Add(Action::WatchCgiWrite, cgi.pipe_write_fd());
-			instructions.Add(Action::WatchCgiRead, cgi.pipe_read_fd());
-			[[maybe_unused]] size_t body_size = request.body_.size();
-			state_ = StateCGI{posix::UniqueFd{cgi.pipe_read_fd()}, 
-								cgi.child_pid(),
-								{},
-								{Clock::now() + kCgiTimeout},
-								posix::UniqueFd{cgi.pipe_write_fd()},
-								std::move(request.body_),
-								0
-							};
-			LOG_DEBUG("reading: cgi request parsed -> cgi fd=" + std::to_string(socket_.fd())
-					+ " pid=" + std::to_string(cgi.child_pid())
-					+ " body_size=" + std::to_string(body_size),
-					srv_id_);
-		}
-	}
+	return EnterCgiState(cgi, request);
+}
+
+InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request){
+	InstructionList		instructions{};
+
+	if (cgi.pipe_write_fd() != posix::kInvalidFd)
+		instructions.Add(Action::WatchCgiWrite, cgi.pipe_write_fd());
+	instructions.Add(Action::WatchCgiRead, cgi.pipe_read_fd());
+	[[maybe_unused]] size_t body_size = request.body_.size();
+	state_ = StateCGI{posix::UniqueFd{cgi.pipe_read_fd()}, 
+						cgi.child_pid(),
+						{},
+						{Clock::now() + kCgiTimeout},
+						posix::UniqueFd{cgi.pipe_write_fd()},
+						std::move(request.body_),
+						0
+					};
+	LOG_DEBUG("reading: cgi request parsed -> cgi fd=" + std::to_string(socket_.fd())
+				+ " pid=" + std::to_string(cgi.child_pid())
+				+ " body_size=" + std::to_string(body_size),
+				srv_id_);
+	return instructions;
+}
+
+InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_request){
+	InstructionList	instructions{};
+	HttpResponse	response(server_config_);
+
+	response.BuildResponse(routed_request);
+	instructions.Add(Action::WaitWritable, socket_.fd());
+	state_ = StateWriting{response.Serialize(), 0};
+	LOG_DEBUG("reading: request parsed -> writing fd=" + std::to_string(socket_.fd()), srv_id_);
 	return instructions;
 }
 

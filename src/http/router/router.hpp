@@ -65,8 +65,8 @@ class HttpRouter
 	public :
 		HttpRouter(const HttpRequest& req, const ServerConfig* cfg);
 
-		std::optional<CgiRequest> GetCgiRequest();
-		std::optional<RoutedRequest> GetRoutedRequest();
+		std::optional<CgiRequest> TryGetCgiRequest() const;
+		const RoutedRequest& GetRoutedRequest() const;
 
 		// DotDotSegment also used in Response generation, hence needs to be public
 		bool static HasDotDotSegment(const std::string& path); 
