@@ -13,7 +13,7 @@ server
 	{
 		methods POST DELETE;
 		upload_enable on;
-		upload_store temp/:
+		upload_store temp/;
 		root temp;
 	}
 }
