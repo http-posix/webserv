@@ -80,13 +80,13 @@ InstructionList	Connection::OnReadable(){
 	ssize_t recv_bytes = ::recv(socket_.fd(), buf, kBufSize - 1, 0);
 
 	if (recv_bytes < 0){
-		LOG_WARN("reading: recv failed, closing fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_WARN("recv failed, closing", LogCtx());
 		instructions.Add(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
 	// if Connection disrupted with ctrl+C we go here too
 	if (recv_bytes == 0){
-		LOG_DEBUG("reading: client closed connection, closing fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_DEBUG("connection closed by peer", LogCtx());
 		instructions.Add(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
@@ -95,8 +95,7 @@ InstructionList	Connection::OnReadable(){
 	}
 
 	last_activity_ = Clock::now();
-	LOG_DEBUG("reading: recv fd=" + std::to_string(socket_.fd())
-		+ " recv_bytes=" + std::to_string(recv_bytes), srv_id_);
+	LOG_DEBUG("recv " + std::to_string(recv_bytes) + " bytes", LogCtx());
 	// Passing recv_bytes (instead of relying on '\0') allows chunk data to
 	// contain binary bytes.
 	return ProcessReceivedBytes(buf, static_cast<size_t>(recv_bytes));
@@ -108,14 +107,13 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 
 	switch (status){
 		case HttpParserState::NeedMoreData:
-			LOG_DEBUG("reading: request incomplete, waiting for more data fd="
-				+ std::to_string(socket_.fd()), srv_id_);
+			LOG_DEBUG("request incomplete, waiting for more data", LogCtx());
 			break; // No instructions => fd goes through run loop again + keep StateReading
 		case HttpParserState::Complete:
 			instructions = HandleCompleteRequest();
 			break;
 		case HttpParserState::InvalidRequest:
-			LOG_DEBUG("reading: invalid request, closing fd=" + std::to_string(socket_.fd()), srv_id_);
+			LOG_DEBUG("invalid request", LogCtx());
 			instructions = HandleErrorResponse(BadRequest);
 			break;
 		case HttpParserState::ContentLengthTooLarge:
@@ -143,7 +141,7 @@ InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiReques
 	if (status_code != HttpStatusCode::OK){
 		instructions.Add(Action::WaitWritable, socket_.fd());
 		state_ = StateWriting{BuildCgiError(status_code), 0};
-		LOG_WARN("reading: cgi spawn failed fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_WARN("cgi spawn failed", LogCtx());
 		return instructions;
 	}
 	return EnterCgiState(cgi, request);
@@ -164,10 +162,7 @@ InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request){
 						std::move(request.body_),
 						0
 					};
-	LOG_DEBUG("reading: cgi request parsed -> cgi fd=" + std::to_string(socket_.fd())
-				+ " pid=" + std::to_string(cgi.child_pid())
-				+ " body_size=" + std::to_string(body_size),
-				srv_id_);
+	LOG_DEBUG("request parsed, body " + std::to_string(body_size) + " bytes", LogCtx());
 	return instructions;
 }
 
@@ -178,7 +173,7 @@ InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_reques
 	response.BuildResponse(routed_request);
 	instructions.Add(Action::WaitWritable, socket_.fd());
 	state_ = StateWriting{response.Serialize(), 0};
-	LOG_DEBUG("reading: request parsed -> writing fd=" + std::to_string(socket_.fd()), srv_id_);
+	LOG_DEBUG("request parsed", LogCtx());
 	return instructions;
 }
 
@@ -190,8 +185,7 @@ InstructionList Connection::HandleErrorResponse(int status_code)
 	response.BuildErrorResponse(status_code);
 	instructions.Add(Action::WaitWritable, socket_.fd());
 	state_ = StateWriting{response.Serialize(), 0};
-	LOG_DEBUG("reading: error " + std::to_string(status_code) + " -> writing fd="
-		+ std::to_string(socket_.fd()), srv_id_);
+	LOG_DEBUG("error " + std::to_string(status_code), LogCtx());
 	return instructions;
 }
 
@@ -210,21 +204,18 @@ InstructionList	Connection::OnWritable(){
 	{
 		// Track an error
 		// can't use errno, so just close conenction
-		LOG_WARN("writing: send_bytes < 0, fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_WARN("send failed, closing", LogCtx());
 		instructions.Add(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
 
 	last_activity_ = Clock::now();
 	w.offset += send_bytes;
-	LOG_DEBUG("writing: send fd=" + std::to_string(socket_.fd())
-			+ " send_bytes=" + std::to_string(send_bytes)
-			+ " progress=" + std::to_string(w.offset)
-			+ "/" + std::to_string(w.buffer.size()),
-			srv_id_);
+	LOG_DEBUG("send " + std::to_string(send_bytes) + " bytes, progress "
+				+ std::to_string(w.offset) + "/" + std::to_string(w.buffer.size()), LogCtx());
 
 	if (w.offset == w.buffer.size()){
-		LOG_DEBUG("writing: response fully sent, closing fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_DEBUG("response fully sent, closing", LogCtx());
 		instructions.Add(Action::CloseConnection, socket_.fd());
 		// when keep alive logic will be implemented
 		// state_ = StateReading{};
@@ -240,14 +231,12 @@ InstructionList	Connection::OnCgiReadable(){
 	ssize_t bytes = ::read(state_cgi.pipe_read.fd(), buf.data(), buf.size());
 
 	if (bytes < 0){
-		LOG_ERROR("cgi: read failed fd=" + std::to_string(socket_.fd())
-				+ " pid=" + std::to_string(state_cgi.child_pid),
-				srv_id_);
+		LOG_ERROR("cgi read failed", LogCtx());
 		return AbortCgi(state_cgi, HttpStatusCode::BadGateway);
 	}
 	if (bytes > 0){
 		if (state_cgi.output.size() + bytes > kMaxCgiOutput){
-			LOG_WARN("cgi: output too large, pid=" + std::to_string(state_cgi.child_pid), srv_id_);
+			LOG_WARN("cgi output too large", LogCtx());
 			return AbortCgi(state_cgi, HttpStatusCode::BadGateway);
 		}
 		state_cgi.output.append(buf.data(), bytes); // bytes automatically will be casted to the size_t
@@ -277,9 +266,7 @@ InstructionList	Connection::OnCgiWritable(){
 	ssize_t			write_bytes = ::write(state_cgi.pipe_write.fd(), data, len);
 
 	if (write_bytes < 0){
-		LOG_WARN("cgi: write failed, fd=" + std::to_string(socket_.fd())
-						+ " pid=" + std::to_string(state_cgi.child_pid),
-						srv_id_);
+		LOG_WARN("cgi write failed", LogCtx());
 		return CloseCgiWriteFd(state_cgi);
 	}
 
@@ -360,16 +347,12 @@ InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	instructions.AddPid(Action::ReapChild, pid);
 
 	if (!HasHeaderEnd(state_cgi.output)){
-		LOG_WARN("cgi: no headers in output pid=" + std::to_string(pid)
-					+ " fd=" + std::to_string(socket_.fd()),
-					srv_id_);
+		LOG_WARN("cgi output has no headers", LogCtx());
 		state_ = StateWriting{BuildCgiError(HttpStatusCode::BadGateway), 0};
 	}
 	else{
 		state_ = StateWriting{BuildCgiResponse(state_cgi.output), 0};
-		LOG_DEBUG("cgi: output ready -> writing pid=" + std::to_string(pid)
-					+ " fd=" + std::to_string(socket_.fd()),
-					srv_id_);
+		LOG_DEBUG("cgi output ready, pid " + std::to_string(pid), LogCtx());
 	}
 
 	last_activity_ = Clock::now();
@@ -386,8 +369,7 @@ InstructionList	Connection::StopCgiIo(StateCGI& state_cgi){
 }
 
 InstructionList	Connection::DiscardWhileCgi([[maybe_unused]]ssize_t recv_bytes){
-	LOG_DEBUG("reading: data during CGI discarded fd=" + std::to_string(socket_.fd())
-				+ " recv_bytes=" + std::to_string(recv_bytes), srv_id_);
+	LOG_DEBUG("data during cgi discarded, " + std::to_string(recv_bytes) + " bytes", LogCtx());
 	return {};
 }
 
@@ -416,7 +398,7 @@ InstructionList	Connection::HandleCgiDeadline(Clock::time_point now){
 	StateCGI&	state_cgi = std::get<StateCGI>(state_);
 	if (now < state_cgi.deadline_point)
 		return {};
-	LOG_WARN("cgi: timeout, pid=" + std::to_string(state_cgi.child_pid), srv_id_);
+	LOG_WARN("cgi timeout", LogCtx());
 	return AbortCgi(state_cgi, HttpStatusCode::GatewayTimeout);
 }
 
@@ -432,8 +414,7 @@ InstructionList	Connection::HandleReadTimeout(Clock::time_point now){
 		std::string	reason = "idle read";
 		if (slow_headers)
 			reason = "headers";
-		LOG_WARN(std::string("timeout: ") + reason
-					+ ", fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_WARN("timeout: " + reason, LogCtx());
 		instructions.Add(Action::CloseConnection, socket_.fd());
 	}
 	return instructions;
@@ -443,7 +424,7 @@ InstructionList	Connection::HandleWriteTimeout(Clock::time_point now){
 	InstructionList	instructions{};
 
 	if (now - last_activity_ > kIdleTimeout){
-		LOG_WARN("timeout: idle send, fd=" + std::to_string(socket_.fd()), srv_id_);
+		LOG_WARN("timeout: idle send", LogCtx());
 		instructions.Add(Action::CloseConnection, socket_.fd());
 	}
 	return instructions;

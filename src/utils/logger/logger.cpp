@@ -11,7 +11,7 @@ namespace {
 
 	// Column widths, so the same columns line up on every line
 	constexpr size_t	kLocationWidth = 22;	// signal_handler.cpp:10
-	constexpr size_t	kSrvWidth = 18;			// [127.0.0.1:8080]
+	constexpr size_t	kSrvWidth = 17;			// [127.0.0.1:8080]
 	constexpr size_t	kFieldsWidth = 32;		// conn=1   fd=6   READ  pid=-
 
 	std::string CurrentTime() {
