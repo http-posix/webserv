@@ -14,6 +14,7 @@
 #include <unistd.h>
 #include <array>
 #include <cassert>
+#include <variant>
 
 /* ========================================================================== */
 /*                             Anonymous Namespace                            */
@@ -53,8 +54,9 @@ namespace {
 /*                          Constructors & Destructors                        */
 /* ========================================================================== */
 
-Connection::Connection(Socket socket, const ConnInfo& conn_info,
+Connection::Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
 						const std::string& srv_id, const ServerConfig& server_config) : 
+		conn_id_(conn_id),
 		socket_(std::move(socket)),
 		conn_info_(conn_info),
 		srv_id_(srv_id),
@@ -322,7 +324,28 @@ pid_t	Connection::cgi_pid() const noexcept {
 	return state_cgi->child_pid;
 }
 
-// const ServerConfig&	Connection::server_config() const noexcept{
+// Log context of this connection: srv_id + "conn=N fd=N STATE pid=N".
+// Built on each call, so it always shows the current state.
+LogContext	Connection::LogCtx() const {
+	std::string	state = "READ";
+	std::string	pid = "-";	// only CGI has a child process
+
+	if (std::holds_alternative<StateWriting>(state_))
+		state = "WRITE";
+	else if (const StateCGI* state_cgi = std::get_if<StateCGI>(&state_)){
+		state = "CGI";
+		pid = std::to_string(state_cgi->child_pid);
+	}
+
+	// Each value has the same width, so the next field lines up
+	std::string	fields = "conn=" + Logger::FillWithSpaces(std::to_string(conn_id_), 3)
+						+ " fd=" + Logger::FillWithSpaces(std::to_string(socket_.fd()), 3)
+						+ " " + Logger::FillWithSpaces(state, 5)
+						+ " pid=" + pid;
+	return LogContext(srv_id_, fields);
+}
+
+// const ServerConfig&	Connection::server_config() const noexcept{1
 // 	return *server_config_;
 // }
 

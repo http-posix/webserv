@@ -219,7 +219,8 @@ void	EventLoop::AcceptConnection(int entry_fd, const Server& l){
 					std::to_string(l.server_port())
 				};
 	connections_.emplace(fd, 
-				Connection(std::move(accepted_socket), info, l.srv_id(), l.server_config()));
+				Connection(next_conn_id_, std::move(accepted_socket), info, l.srv_id(), l.server_config()));
+	next_conn_id_++;
 	LOG_DEBUG("accept: new client fd=" + std::to_string(fd)
 				+ " from " + info.addr + ":" + std::to_string(ntohs(addr.sin_port)),
 				l.srv_id());

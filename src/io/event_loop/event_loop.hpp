@@ -38,7 +38,8 @@ class EventLoop{
 		std::unordered_map<int, Connection>	connections_;
 		std::unordered_map<int, int>		cgi_owners_;
 
-		bool										accept_paused_ = false;
+		bool								accept_paused_ = false;
+		size_t								next_conn_id_ = 1;
 
 		// methods
 		void			ProcessEvents();
