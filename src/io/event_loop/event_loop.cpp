@@ -277,11 +277,11 @@ InstructionList	EventLoop::HandleSocketEvent(pollfd entry, Connection& conn){
 	InstructionList	instructions{};
 
 	if (entry.revents & POLLIN){
-		LOG_DEBUG("OnReadable revents=" + ReventsToString(entry.revents), conn.LogCtx());
+		// LOG_DEBUG("OnReadable revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnReadable();
 	}
 	else if (entry.revents & POLLOUT){
-		LOG_DEBUG("OnWritable revents=" + ReventsToString(entry.revents), conn.LogCtx());
+		// LOG_DEBUG("OnWritable revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnWritable();
 	}
 	else{
@@ -301,13 +301,13 @@ InstructionList	EventLoop::HandleCgiPipeEvent(pollfd entry, Connection& conn){
 	if (entry.revents & POLLNVAL)
 		LOG_ERROR("POLLNVAL pipe_fd=" + std::to_string(entry.fd), conn.LogCtx());
 	if (entry.fd == conn.cgi_read_fd()){
-			LOG_DEBUG("OnCgiReadable pipe_fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.LogCtx());
+			// LOG_DEBUG("OnCgiReadable pipe_fd=" + std::to_string(entry.fd)
+			// 			+ " revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnCgiReadable();
 	}
 	else if (entry.fd == conn.cgi_write_fd()){
-		LOG_DEBUG("OnCgiWritable pipe_fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.LogCtx());
+		// LOG_DEBUG("OnCgiWritable pipe_fd=" + std::to_string(entry.fd)
+		// 				+ " revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnCgiWritable();
 	}
 	else

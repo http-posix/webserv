@@ -33,7 +33,7 @@ void HttpRouter::AppendIndex(const ConfigStruct* cfg)
 			if (!cfg->index.empty())
 				rerouted_filepath_ += cfg->index;
 			else
-				LOG_DEBUG("Requested file is directory, but no index element is found in config.");
+				LOG_DEBUG("Requested file is directory, but no index element is found in config.", log_ctx_);
 		}
 	}
 }
@@ -42,7 +42,7 @@ void HttpRouter::PrefixServerRoot()
 {
 	if (srv_cfg_->root.empty())
 	{
-		LOG_DEBUG("Server config does not have Index element.");
+		LOG_DEBUG("Server config does not have Index element.", log_ctx_);
 		return ;
 	}
 	rerouted_filepath_ = srv_cfg_->root + req_.path_;
@@ -55,7 +55,7 @@ void HttpRouter::ReplaceLocRoot()
 	
 	if (pos == std::string::npos)
 	{
-		LOG_DEBUG("No location found in request!"); 
+		LOG_DEBUG("No location found in request!", log_ctx_);
 		return ;
 	}
 	rerouted_filepath_.replace(pos, loc_->uri_path.size(), loc_->root);
@@ -118,7 +118,7 @@ void HttpRouter::HandleLocationRedirection()
 		{
 			LOG_WARN("Redirection setting for location: " + loc_->uri_path + 
 					" has unrecognized return value: " + 
-					std::to_string(loc_->redirection.first) + ". Ignoring redirection.");
+					std::to_string(loc_->redirection.first) + ". Ignoring redirection.", log_ctx_);
 			return ;
 		}
 	}
@@ -200,7 +200,7 @@ void HttpRouter::HandleLocationIndex()
 			autoindex_ = true;
 		else
 		{
-			LOG_DEBUG("Attempting to open directory without autoindex enabled");
+			LOG_DEBUG("Attempting to open directory without autoindex enabled", log_ctx_);
 			throw (HttpStatusException(Forbidden));
 		}
 	}
@@ -211,15 +211,15 @@ void HttpRouter::HandleLocationIndex()
 void HttpRouter::HandleLocationCgi()
 {
 	std::filesystem::path path = rerouted_filepath_;
-	LOG_DEBUG("Trying to check: " + rerouted_filepath_);
+	LOG_DEBUG("Trying to check: " + rerouted_filepath_, log_ctx_);
 	if (!std::filesystem::exists(path))
 	{
-		LOG_DEBUG("CGI file does not exist");
+		LOG_DEBUG("CGI file does not exist", log_ctx_);
 		throw(HttpStatusException(FileNotFound));
 	}
 	if (std::filesystem::is_directory(path))
 	{
-		LOG_DEBUG("CGI File is really a directory");
+		LOG_DEBUG("CGI File is really a directory", log_ctx_);
 		throw(HttpStatusException(Forbidden));
 	}
 	if (!IsCgi(rerouted_filepath_))
@@ -253,7 +253,7 @@ void HttpRouter::HandleNoLocation()
 	// All methods except for GET need to be specified (and allowed) for specific location settings.
 	if (req_.method_ != Get)
 	{
-		LOG_DEBUG("Trying to POST/DELETE in folder without location settings");
+		LOG_DEBUG("Trying to POST/DELETE in folder without location settings", log_ctx_);
 		throw(HttpStatusException(Forbidden));
 	}
 	AppendIndex(srv_cfg_);
@@ -290,8 +290,8 @@ const RoutedRequest& HttpRouter::GetRoutedRequest() const
 	return (rout_req_);
 }
 
-HttpRouter::HttpRouter(const HttpRequest& req, const ServerConfig* cfg) :
-	req_(req), srv_cfg_(cfg), loc_(FindLocation(req.path_, cfg->locations)), http_status_code_(-1)
+HttpRouter::HttpRouter(const HttpRequest& req, const ServerConfig* cfg, const LogContext& log_ctx) :
+	log_ctx_(log_ctx), req_(req), srv_cfg_(cfg), loc_(FindLocation(req.path_, cfg->locations)), http_status_code_(-1)
 {
 	// Check whether the requested file path falls
 	// under one of the locations set in the configuration.
@@ -300,7 +300,7 @@ HttpRouter::HttpRouter(const HttpRequest& req, const ServerConfig* cfg) :
 	{
 		if (HasDotDotSegment(req_.path_))
 		{
-			LOG_DEBUG("Rejected path traversal attempt: " + req_.path_);
+			LOG_DEBUG("Rejected path traversal attempt: " + req_.path_, log_ctx_);
 			throw (HttpStatusException(Forbidden));
 		}
 		if (loc_ != nullptr)

@@ -125,7 +125,7 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 
 InstructionList	Connection::HandleCompleteRequest(){
 	HttpRequest			request = http_parser_.GetRequest();
-	HttpRouter			router(request, server_config_);
+	HttpRouter			router(request, server_config_, LogCtx());
 	const auto			cgi_req = router.TryGetCgiRequest();
 
 	if (cgi_req != std::nullopt)
@@ -168,7 +168,7 @@ InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request){
 
 InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_request){
 	InstructionList	instructions{};
-	HttpResponse	response(server_config_);
+	HttpResponse	response(server_config_, LogCtx());
 
 	response.BuildResponse(routed_request);
 	instructions.Add(Action::WaitWritable, socket_.fd());
@@ -180,7 +180,7 @@ InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_reques
 InstructionList Connection::HandleErrorResponse(int status_code)
 {
 	InstructionList		instructions{};
-	HttpResponse		response(server_config_);
+	HttpResponse		response(server_config_, LogCtx());
 
 	response.BuildErrorResponse(status_code);
 	instructions.Add(Action::WaitWritable, socket_.fd());

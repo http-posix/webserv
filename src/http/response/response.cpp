@@ -20,7 +20,7 @@ std::string	HttpResponse::ReadFile(std::string filename)
 
 	if (!inputFile.is_open())
 	{
-		LOG_WARN("Couldn't find file: " + filename);
+		LOG_WARN("Couldn't find file: " + filename, log_ctx_);
 		throw (HttpResponseException(FileNotFound));
 	}
 	buffer << inputFile.rdbuf();
@@ -39,14 +39,14 @@ void	HttpResponse::UploadFile(std::string filename, std::string body)
 
 	if (!createdFile.is_open())
 	{
-		LOG_DEBUG("Error in UploadFile for " + filename);
+		LOG_DEBUG("Error in UploadFile for " + filename, log_ctx_);
 		throw (HttpResponseException(InternalServerError));
 	}
 	createdFile.write(body.data(), body.size());
 	createdFile.close();
 	if (!createdFile)
 	{
-		LOG_DEBUG("Error while uploading file for" + filename);
+		LOG_DEBUG("Error while uploading file for" + filename, log_ctx_);
 		throw (HttpResponseException(InternalServerError));
 	}
 }
@@ -110,7 +110,7 @@ void HttpResponse::HandleAutoIndex(std::string file_path)
 	}
 	catch (std::filesystem::filesystem_error& e)
 	{
-		LOG_WARN(e.what());
+		LOG_WARN(e.what(), log_ctx_);
 		throw (HttpResponseException(InternalServerError));
 	}
 	body_ += "</ul></body></html>\n";
@@ -150,7 +150,7 @@ void HttpResponse::SetStatus(int status_code)
 		case (UnsupportedMediaType) : status_text_ = "Unsupported Media Type"; break ;
 		default :
 			{
-				LOG_WARN("Error code: \'" + std::to_string(status_code) + "\' has not been implemented (yet)!");
+				LOG_WARN("Error code: \'" + std::to_string(status_code) + "\' has not been implemented (yet)!", log_ctx_);
 				status_text_ = "Unknown Error"; break;
 			}
 	}
@@ -230,7 +230,7 @@ void HttpResponse::HandleErrorPage(int status_code)
 		}
 		catch (HttpResponseException& e)
 		{
-			LOG_WARN("Custom Error Page cannot be opened; Falling back on built-in page.");
+			LOG_WARN("Custom Error Page cannot be opened; Falling back on built-in page.", log_ctx_);
 			HardcodeErrorPage();
 		}
 	}
@@ -243,7 +243,7 @@ void HttpResponse::HandleGet(const RoutedRequest& req)
 	else
 		body_ = ReadFile(req.uri);
 	headers_["Content-Type"] = DetermineContentType(req.uri);
-	LOG_DEBUG("GET Request for file: " + req.uri);
+	LOG_DEBUG("GET Request for file: " + req.uri, log_ctx_);
 }
 
 std::string CreateNewFilename(std::string dir)
@@ -324,7 +324,7 @@ std::string HttpResponse::FindFilename(const RoutedRequest& req)
 		return (CreateNewFilename(req.upload_location));
 	if (filename == ".." || HttpRouter::HasDotDotSegment(filename))
 	{
-		LOG_WARN("Invalid filename in requested method" + filename);
+		LOG_WARN("Invalid filename in requested method" + filename, log_ctx_);
 		throw (HttpResponseException(Forbidden));
 	}
 	return ((std::filesystem::path(req.upload_location) / filename).string());
@@ -369,19 +369,19 @@ void HttpResponse::HandlePost(const RoutedRequest& req)
 {
 	if (req.upload_enable == false)
 	{
-		LOG_DEBUG("Trying to post in location without upload_enable on");
+		LOG_DEBUG("Trying to post in location without upload_enable on", log_ctx_);
 		throw (HttpResponseException(Forbidden));
 	}
 	if (req.upload_location.empty())
 	{
-		LOG_DEBUG("No Upload location for location with upload_enable on");
+		LOG_DEBUG("No Upload location for location with upload_enable on", log_ctx_);
 		throw(HttpResponseException(InternalServerError));
 	}
 	CreateUploadLocation(req.upload_location);
 	std::string filename = FindFilename(req);
 	if (filename.empty())
 	{
-		LOG_WARN("Could not create filename for POST method");
+		LOG_WARN("Could not create filename for POST method", log_ctx_);
 		throw(HttpResponseException(InternalServerError));
 	}
 
@@ -404,25 +404,25 @@ void HttpResponse::HandleDelete(const RoutedRequest& req)
 
 	if (HttpRouter::HasDotDotSegment(req.uri))
 	{
-		LOG_DEBUG("Dot segment found in DELETE request URI: " + req.uri);
+		LOG_DEBUG("Dot segment found in DELETE request URI: " + req.uri, log_ctx_);
 		throw (HttpResponseException(Forbidden));
 	}
 	if (!std::filesystem::exists(req.uri))
 	{
-		LOG_DEBUG("Trying to delete a file that does not exist: " + req.uri);
+		LOG_DEBUG("Trying to delete a file that does not exist: " + req.uri, log_ctx_);
 		throw (HttpResponseException(FileNotFound));
 	}
 	if (std::filesystem::is_directory(req.uri))
 	{
-		LOG_DEBUG("Trying to delete a directory: " + req.uri);
+		LOG_DEBUG("Trying to delete a directory: " + req.uri, log_ctx_);
 		throw (HttpResponseException(Forbidden));
 	}
 	if (!std::filesystem::remove(req.uri, ec))
 	{
-		LOG_WARN("Could not delete file: " + req.uri + " (" + ec.message() + ")");
+		LOG_WARN("Could not delete file: " + req.uri + " (" + ec.message() + ")", log_ctx_);
 		throw (HttpResponseException(InternalServerError));
 	}
-	LOG_DEBUG("DELETE Request for file: " + req.uri);
+	LOG_DEBUG("DELETE Request for file: " + req.uri, log_ctx_);
 	throw (HttpResponseException(NoContent));
 }
 
@@ -464,7 +464,7 @@ void HttpResponse::BuildResponse(const RoutedRequest& req)
 		else
 			SetStatus(status_code);
 	}
-	LOG_DEBUG("BuildResponse resulted in Code: " + std::to_string(status_code_));
+	LOG_DEBUG("BuildResponse resulted in Code: " + std::to_string(status_code_), log_ctx_);
 }
 
 void HttpResponse::BuildErrorResponse(int status_code)
