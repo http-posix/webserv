@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <sys/stat.h>
 #include <filesystem>
+#include <cstdlib>
 
 #include "http/router/router.hpp"
 #include "http/response/response.hpp"
@@ -11,6 +12,7 @@
 #include "config/structures.hpp"
 #include "http/http_status_code.hpp"
 #include "http/request.hpp"
+#include "http/parser/utils.hpp"
 
 std::string	HttpResponse::ReadFile(std::string filename)
 {
@@ -473,4 +475,81 @@ void HttpResponse::BuildResponse(const RoutedRequest& req)
 void HttpResponse::BuildErrorResponse(int status_code)
 {
 	HandleErrorPage(status_code);
+}
+
+// handle CGI output
+namespace {
+	// Header block ends with an empty line: "\r\n\r\n" or "\n\n"
+	bool	HasHeaderEnd(const std::string& output){
+		return output.find("\r\n\r\n") != std::string::npos
+			|| output.find("\n\n") != std::string::npos;
+	}
+
+	// Returns the line that starts at pos (without "\n" or "\r\n")
+	// and moves pos to the start of the next line.
+	std::string	NextLine(const std::string& text, size_t& pos){
+		size_t		line_end = text.find('\n', pos);
+		std::string	line;
+
+		// if no more lines
+		if (line_end == std::string::npos){
+			pos = text.size();
+			return "";
+		}
+		line = text.substr(pos, line_end - pos);
+		pos = line_end + 1;
+		if (!line.empty() && line.back() == '\r')
+			line.pop_back();
+		return line;
+	}
+}
+
+// "Name: value" -> headers_, "Status: 404 Not Found" -> status code.
+// Returns false if Status is not a valid code.
+bool	HttpResponse::AddCgiHeader(const std::string& line){
+	size_t	colon = line.find(':');
+
+	if (colon == std::string::npos)
+		return true;	// not a header, skip it
+
+	std::string	name = http::TrimOWS(line.substr(0, colon));
+	std::string	value = http::TrimOWS(line.substr(colon + 1));
+
+	std::string	lower_name = http::ToLower(name);
+	if (lower_name == "content-length")
+		return true;// Serialize() adds its own
+	if (lower_name != "status"){
+		headers_[name] = value;
+		return true;
+	}
+
+	// atoi stops at the space: "404 Not Found" -> 404
+	int	code = std::atoi(value.c_str());
+	if (code < 100 || code > 599)
+		return false;
+	SetStatus(code);
+	return true;
+}
+
+// CGI output = headers + empty line + body (RFC 3875, section 6).
+// Returns false if output is broken -> Connection sends 502.
+bool	HttpResponse::BuildCgiResponse(const std::string& cgi_output){
+	size_t		pos = 0; // start of the current line
+	std::string	line;
+
+	if (!HasHeaderEnd(cgi_output))
+		return false;
+
+	SetStatus(OK); // default if script has no Status (RFC 3875, 6.2.1)
+	line = NextLine(cgi_output, pos);
+	// empty line -> end of headers
+	while (!line.empty()){
+		if (!AddCgiHeader(line)){
+			headers_.clear();
+			return false;
+		}
+		line = NextLine(cgi_output, pos);
+	}
+	body_ = cgi_output.substr(pos);
+	return true;
 }
