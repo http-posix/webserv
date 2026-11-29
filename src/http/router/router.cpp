@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <filesystem>
+#include <cassert>
 
 bool HttpRouter::HasDotDotSegment(const std::string& path)
 {
@@ -259,7 +260,7 @@ void HttpRouter::HandleNoLocation()
 }
 
 // Does the cgi request not need to know whether it is get or post?
-std::optional<CgiRequest> HttpRouter::GetCgiRequest()
+std::optional<CgiRequest> HttpRouter::TryGetCgiRequest() const
 {
 	if (cgi_ == false)
 		return std::nullopt;
@@ -283,10 +284,9 @@ void HttpRouter::BuildRoutedRequest()
 	rout_req_.redirection = redirection_;
 }
 
-std::optional<RoutedRequest> HttpRouter::GetRoutedRequest()
+const RoutedRequest& HttpRouter::GetRoutedRequest() const
 {
-	if (cgi_ == true)
-		return std::nullopt;
+	assert(!cgi_); // call only when TryGetCgiRequest() returned nullopt
 	return (rout_req_);
 }
 
