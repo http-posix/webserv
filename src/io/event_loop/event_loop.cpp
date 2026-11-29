@@ -221,9 +221,8 @@ void	EventLoop::AcceptConnection(int entry_fd, const Server& l){
 	connections_.emplace(fd, 
 				Connection(next_conn_id_, std::move(accepted_socket), info, l.srv_id(), l.server_config()));
 	next_conn_id_++;
-	LOG_DEBUG("accept: new client fd=" + std::to_string(fd)
-				+ " from " + info.addr + ":" + std::to_string(ntohs(addr.sin_port)),
-				l.srv_id());
+	LOG_DEBUG("accept from " + info.addr + ":" + std::to_string(ntohs(addr.sin_port)),
+				connections_.at(fd).LogCtx());
 	pm_.Watch(fd, POLLIN);
 }
 
@@ -278,22 +277,19 @@ InstructionList	EventLoop::HandleSocketEvent(pollfd entry, Connection& conn){
 	InstructionList	instructions{};
 
 	if (entry.revents & POLLIN){
-		LOG_DEBUG("OnReadable fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.srv_id());
+		LOG_DEBUG("OnReadable revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnReadable();
 	}
 	else if (entry.revents & POLLOUT){
-		LOG_DEBUG("OnWritable fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.srv_id());
+		LOG_DEBUG("OnWritable revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnWritable();
 	}
 	else{
 		// POLLERR/POLLHUP without POLLIN/POLLOUT: client is gone, nothing to answer
 		if (entry.revents & POLLNVAL) // bug: fd closed but still in poll set
-			LOG_ERROR("POLLNVAL fd=" + std::to_string(entry.fd), conn.srv_id());
+			LOG_ERROR("POLLNVAL", conn.LogCtx());
 		else
-			LOG_DEBUG("hangup/error fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.srv_id());
+			LOG_DEBUG("hangup/error revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions.Add(Action::CloseConnection, entry.fd);
 	}
 	return instructions;
@@ -303,20 +299,20 @@ InstructionList	EventLoop::HandleCgiPipeEvent(pollfd entry, Connection& conn){
 	InstructionList	instructions{};
 
 	if (entry.revents & POLLNVAL)
-		LOG_ERROR("POLLNVAL pipe_fd=" + std::to_string(entry.fd), conn.srv_id());
+		LOG_ERROR("POLLNVAL pipe_fd=" + std::to_string(entry.fd), conn.LogCtx());
 	if (entry.fd == conn.cgi_read_fd()){
 			LOG_DEBUG("OnCgiReadable pipe_fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.srv_id());
+						+ " revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnCgiReadable();
 	}
 	else if (entry.fd == conn.cgi_write_fd()){
 		LOG_DEBUG("OnCgiWritable pipe_fd=" + std::to_string(entry.fd)
-						+ " revents=" + ReventsToString(entry.revents), conn.srv_id());
+						+ " revents=" + ReventsToString(entry.revents), conn.LogCtx());
 		instructions = conn.OnCgiWritable();
 	}
 	else
 		LOG_ERROR("not a current cgi pipe, pipe_fd=" + std::to_string(entry.fd),
-						conn.srv_id());
+						conn.LogCtx());
 	return instructions;
 }
 
@@ -385,7 +381,7 @@ void	EventLoop::CloseConnection(int fd){
 		return; // Already closed
 	
 	Connection&	conn = it->second;
-	const std::string ctx = it->second.srv_id();
+	const LogContext	ctx = conn.LogCtx();	// built before erase, the connection is gone after
 
 	if (conn.InStateCgi()){
 		const int	pipe_read_fd = conn.cgi_read_fd();
@@ -404,14 +400,12 @@ void	EventLoop::CloseConnection(int fd){
 			// ::close(pipe_write_fd);
 		}
 		reaper_.Abort(pid);
-		LOG_DEBUG("cgi aborted process pid=" + std::to_string(pid)
-					+ " fd=" + std::to_string(fd),
-					ctx);
+		LOG_DEBUG("cgi process aborted", ctx);
 	}
 	pm_.Unwatch(fd);
 	connections_.erase(it);
 	ResumeAccepting();
-	LOG_DEBUG("closed connection fd=" + std::to_string(fd), ctx);
+	LOG_DEBUG("connection closed", ctx);
 }
 
 void	EventLoop::CheckTimeouts(){
