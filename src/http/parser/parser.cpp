@@ -35,8 +35,11 @@ static bool string_has_non_token_character(const std::string& str)
 	return (false);
 }
 
-HttpParser::HttpParser(size_t client_max_body_size)
+HttpParser::HttpParser(size_t client_max_body_size, const LogContext& log_ctx)
 {
+	// Parser logs only inside Feed(), and Feed() runs only in READ state,
+	// so the context from the Connection constructor stays correct.
+	log_ctx_ = log_ctx;
 	method_ = None;
 	state_ = RequestLine;
 	external_state_ = NeedMoreData;
@@ -190,7 +193,7 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 	// But it cannot be at the start of the header line...
 	if (header_line[0] == ' ' || header_line[0] == '\t')
 	{
-		LOG_DEBUG("(Invalid Request) OWS found at start of header line");
+		LOG_DEBUG("(Invalid Request) OWS found at start of header line", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -198,7 +201,7 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 	size_t colon = header_line.find(":");
 	if (colon == std::string::npos)
 	{
-		LOG_DEBUG("(Invalid Request) No colon found in header");
+		LOG_DEBUG("(Invalid Request) No colon found in header", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -211,7 +214,7 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 	// Empty name for header is invalid.
 	if (name.empty())
 	{
-		LOG_DEBUG("(Invalid Request): Empty header found");
+		LOG_DEBUG("(Invalid Request): Empty header found", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -222,7 +225,7 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 	// It means we DO have whitespace and the name is invalid.
 	if (name.find(" ") != std::string::npos)
 	{
-		LOG_DEBUG("(Invalid Request): OWS found in header name");
+		LOG_DEBUG("(Invalid Request): OWS found in header name", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -235,7 +238,7 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 	// included by this specific file.
 	if (string_has_non_token_character(name))
 	{
-		LOG_DEBUG("(Invalid Request): Non-token characters found in header name");
+		LOG_DEBUG("(Invalid Request): Non-token characters found in header name", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -311,13 +314,13 @@ int HttpParser::ParseHeaders()
 		// would need another decoder, so we reject them instead of guessing.
 		if (te != "chunked")
 		{
-			LOG_DEBUG("(Invalid Request): transfer-encoding header with non-chunked value");
+			LOG_DEBUG("(Invalid Request): transfer-encoding header with non-chunked value", log_ctx_);
 			state_ = Error;
 			external_state_ = InvalidRequest;
 			return (-1);
 		}
 		chunked_ = true;
-		LOG_DEBUG("Request with \"Transfer-Encoding: chunked\" received");
+		LOG_DEBUG("Request with \"Transfer-Encoding: chunked\" received", log_ctx_);
 	}
 
 	// We do a similar thing for the content-length (when we have a body)
@@ -328,7 +331,7 @@ int HttpParser::ParseHeaders()
 		// wins, but rejecting it is simpler and keeps the parser strict.
 		if (chunked_)
 		{
-			LOG_DEBUG("(Invalid Request): Both Content-Length and Transfer-Encoding in request");
+			LOG_DEBUG("(Invalid Request): Both Content-Length and Transfer-Encoding in request", log_ctx_);
 			state_ = Error;
 			external_state_ = InvalidRequest;
 			return (-1);
@@ -337,7 +340,7 @@ int HttpParser::ParseHeaders()
 		// In case we have an invalid entry for content-length we result in an error.
 		if (!ParseDecimalSize(it->second, &len))
 		{
-			LOG_DEBUG("(Invalid Request): Error in parsing DecimalSize of Chunked HeaderLine");
+			LOG_DEBUG("(Invalid Request): Error in parsing DecimalSize of Chunked HeaderLine", log_ctx_);
 			state_ = Error;
 			external_state_ = InvalidRequest;
 			return (-1);
@@ -345,7 +348,7 @@ int HttpParser::ParseHeaders()
 		body_expected_len_ = len;
 		if (client_max_body_size_ > 0 && body_expected_len_ > client_max_body_size_)
 		{
-			LOG_DEBUG("Length of request larger than allowed max");
+			LOG_DEBUG("Length of request larger than allowed max", log_ctx_);
 			state_ = Error;
 			external_state_ = ContentLengthTooLarge;
 			return (-1);
@@ -383,7 +386,7 @@ int HttpParser::ParseBody()
 	}
 	if (input_buffer_.size() > body_expected_len_)
 	{
-		LOG_DEBUG("(Invalid Request): Body of request bigger than Expected Length!");
+		LOG_DEBUG("(Invalid Request): Body of request bigger than Expected Length!", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -411,7 +414,7 @@ int HttpParser::ParseChunkedBody()
 		line = TrimOWS(line);
 		if (!ParseHexSize(line, &chunk_size_))
 		{
-			LOG_DEBUG("(Invalid Request): Couldn't parse heximal size of Chunked Body");
+			LOG_DEBUG("(Invalid Request): Couldn't parse heximal size of Chunked Body", log_ctx_);
 			state_ = Error;
 			external_state_ = InvalidRequest;
 			return (-1);
@@ -422,7 +425,7 @@ int HttpParser::ParseChunkedBody()
 		{
 			// Reuse the existing "too large" state to get the same 413 response
 			// that Content-Length bodies already produce.
-			LOG_DEBUG("Chunked body larger than allowed max");
+			LOG_DEBUG("Chunked body larger than allowed max", log_ctx_);
 			state_ = Error;
 			external_state_ = ContentLengthTooLarge;
 			return (-1);
@@ -534,7 +537,7 @@ int HttpParser::ParseRequestLine()
 	temp = input_buffer_.substr(0, i);
 	if (ParseMethod(temp) == -1)
 	{
-		LOG_DEBUG("(Invalid Request): Couldn't parse method (" + temp + ")");
+		LOG_DEBUG("(Invalid Request): Couldn't parse method (" + temp + ")", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -546,7 +549,7 @@ int HttpParser::ParseRequestLine()
 	j = input_buffer_.find(" ", i);
 	if (j == std::string::npos)
 	{
-		LOG_DEBUG("(Invalid Request): No space found between HTTP and Version");
+		LOG_DEBUG("(Invalid Request): No space found between HTTP and Version", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest;
 		return (-1);
@@ -563,7 +566,7 @@ int HttpParser::ParseRequestLine()
 	temp = TrimOWS(temp);
 	if (ParseVersion(temp) == -1)
 	{
-		LOG_DEBUG("(Invalid Request): Version not Supported (" + temp + ")");
+		LOG_DEBUG("(Invalid Request): Version not Supported (" + temp + ")", log_ctx_);
 		state_ = Error;
 		external_state_ = InvalidRequest; //TODO: Should really be 505
 		return (-1);	
