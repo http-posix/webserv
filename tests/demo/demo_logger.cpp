@@ -13,7 +13,7 @@ int main(){
 	LOG_ERROR("Sample message");
 
 	Logger::PrintMsg("\nLog levels for Webserv with server context:");
-	const char* ctx = "[127.0.0.1:8080 fd=4]";
+	const std::string ctx = "127.0.0.1:8080";
 	LOG_DEBUG("Sample message", ctx);
 	LOG_INFO("Sample message", ctx);
 	LOG_WARN("Sample message", ctx);

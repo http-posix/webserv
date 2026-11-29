@@ -3,6 +3,18 @@
 #include <fstream>
 #include <string>
 
+// Optional context of one log line.
+// srv_id: "host:port" of the server (printed as [host:port]).
+// fields: connection logs, "conn=N fd=N STATE pid=N" (pid=- outside CGI).
+//         Built by Connection::LogCtx(). Empty for logs without a connection.
+struct LogContext {
+	LogContext(const std::string& srv_id = "", const std::string& fields = "")
+		: srv_id(srv_id), fields(fields) {}
+
+	std::string	srv_id;
+	std::string	fields;
+};
+
 enum class LogLevel {
 	DEBUG,
 	INFO,
@@ -18,7 +30,7 @@ class Logger {
 		Logger(const Logger&) 				= delete;
 		Logger& operator=(const Logger&)	= delete;
 
-		void Log(LogLevel level, const char* file, int line, const std::string& msg, const std::string& ctx="");
+		void Log(LogLevel level, const char* file, int line, const std::string& msg, const LogContext& ctx = {});
 		static void PrintMsg(const std::string& msg);
 
 	private:

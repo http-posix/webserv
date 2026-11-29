@@ -6,15 +6,26 @@
 #include <cstdio>
 #include <sys/stat.h>
 #include <chrono>
-#include <iomanip>
 
 namespace {
 
+	// Column widths, so the same columns line up on every line
+	constexpr size_t	kLocationWidth = 22;	// signal_handler.cpp:10
+	constexpr size_t	kSrvWidth = 18;			// [127.0.0.1:8080]
+	constexpr size_t	kFieldsWidth = 32;		// conn=1   fd=6   READ  pid=-
+
+	// Adds spaces on the right up to width. Longer text stays as is.
+	std::string	FillWithSpaces(const std::string& text, size_t width){
+		if (text.size() >= width)
+			return text;
+		return text + std::string(width - text.size(), ' ');
+	}
+
 	std::string CurrentTime() {
 
-		auto time_point = std::chrono::system_clock::now();
- 		std::time_t seconds = std::chrono::system_clock::to_time_t(time_point);
-		auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(time_point.time_since_epoch()).count() % 1000;
+		auto		time_point = std::chrono::system_clock::now();
+ 		std::time_t	seconds = std::chrono::system_clock::to_time_t(time_point);
+		auto		ms = std::chrono::duration_cast<std::chrono::milliseconds>(time_point.time_since_epoch()).count() % 1000;
 
 		auto local_tm = std::localtime(&seconds);
 		if (!local_tm)
@@ -63,7 +74,18 @@ void Logger::InitLogFile(){
 		std::cerr << "[Logger] Cannot open log file: " << path << "\n";
 }
 
-void Logger::Log(LogLevel level, const char *file, int line, const std::string &msg, const std::string& ctx){
+// Prints one log line:
+//         time      [LEVEL]      file:line               [srv_id]              fields               message
+//   16:20:49.252 [--DEBUG--] connection.cpp:84      [127.0.0.1:8080]   conn=1 fd=6 READ pid=-   recv 96 bytes
+//
+// ctx is optional:
+//   ctx.srv_id - "host:port" of the server
+//   ctx.fields - connection fields "conn=N fd=N STATE pid=N"
+// If both are empty (e.g. startup logs), their columns are skipped.
+//
+// Each *_col variable is one column, already filled with spaces
+// to a fixed width, so columns line up on every line.
+void Logger::Log(LogLevel level, const char *file, int line, const std::string &msg, const LogContext& ctx){
 	const char *label = nullptr;
 	const char* color = nullptr;
 
@@ -74,22 +96,38 @@ void Logger::Log(LogLevel level, const char *file, int line, const std::string &
 		case LogLevel::ERROR:	label = "[--ERROR--]"; color=clrs::kRed; break;
 	}
 
-	std::string file_short = std::string(file);
-	size_t i = file_short.find_last_of('/');
-	std::string location = file_short.substr(i+1) + ":" + std::to_string(line) + ": ";
-	std::string time = CurrentTime();
+	std::string	file_short = std::string(file);
+	size_t		i = file_short.find_last_of('/');
+	std::string	location = file_short.substr(i+1) + ":" + std::to_string(line);
+	std::string	time = CurrentTime();
+
+	// "parser.cpp:255" + spaces
+	std::string location_col = FillWithSpaces(location, kLocationWidth);
+
+	std::string	srv_col;		// "[127.0.0.1:8080]" + spaces, or empty
+	std::string	fields_col;		// "conn=1 fd=6 READ pid=-" + spaces, or empty
+	bool		has_ctx = !ctx.srv_id.empty() || !ctx.fields.empty();
+	if (has_ctx){
+		std::string srv;
+		if (!ctx.srv_id.empty())
+			srv = "[" + ctx.srv_id + "]";	// no empty "[]"
+		srv_col = FillWithSpaces(srv, kSrvWidth) + " ";
+		fields_col = FillWithSpaces(ctx.fields, kFieldsWidth) + " ";
+	}
 
 	std::cerr	<< time << ' '
-				<< color << label << ' ' << clrs::kReset
-				<< clrs::kBold << std::left << std::setw(20) << location << clrs::kReset
-				<< clrs::kDim << ctx << clrs::kReset << ' '
+				<< color << label << clrs::kReset << ' '
+				<< clrs::kBold << location_col << clrs::kReset << ' '
+				<< clrs::kDim << srv_col << clrs::kReset
+				<< fields_col
 				<< msg << '\n';
 
 	#ifdef LOG_TO_FILE
 		if (use_file_){
 			file_	<< time << ' ' << label << ' '
-					<< std::left << std::setw(20) << location
-					<< ctx << ' ' 
+					<< location_col << ' '
+					<< srv_col
+					<< fields_col
 					<< msg << '\n';
 			if (level == LogLevel::WARN || level == LogLevel::ERROR)
 				file_ << std::flush;
