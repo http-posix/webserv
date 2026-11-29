@@ -3,6 +3,7 @@
 #include <map>
 #include <cstddef>
 #include "http/request.hpp"
+#include "utils/logger/logger.hpp"
 
 enum HttpParserState
 {
@@ -50,6 +51,7 @@ class HttpParser
 		bool chunked_;
 		ChunkState chunk_state_;
 		size_t chunk_size_;
+		LogContext log_ctx_;	// context of the Connection, for logs
 
 		int ParseRequestLine();
 		int ParseMethod(std::string str);
@@ -66,7 +68,7 @@ class HttpParser
 		static bool ParseDecimalSize(const std::string& s, size_t* out);
 		static bool ParseHexSize(const std::string& s, size_t* out);
 	public:
-		HttpParser(size_t client_max_body_size = 0);
+		HttpParser(size_t client_max_body_size = 0, const LogContext& log_ctx = {});
 		~HttpParser(void);
 		HttpParser(const HttpParser& other) = delete;
 		HttpParser& operator=(const HttpParser& other) = delete;

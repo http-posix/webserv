@@ -64,7 +64,7 @@ Connection::Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
 		accepted_at_(Clock::now()),
 		last_activity_(accepted_at_),
 		state_(StateReading{}),
-		http_parser_(server_config.client_max_body_size)
+		http_parser_(server_config.client_max_body_size, LogCtx())
 { }
 
 /* ========================================================================== */
