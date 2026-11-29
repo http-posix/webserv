@@ -1,6 +1,7 @@
 #include "http/parser/parser.hpp"
 #include "http/request.hpp"
 #include "utils/logger/logger.hpp"
+#include "http/parser/utils.hpp"
 
 #include <iostream>
 #include <vector>
@@ -106,38 +107,11 @@ HttpParserState HttpParser::Feed(const char *str, size_t length)
 	return (external_state_);
 }
 
-bool HttpParser::IsOWS(char c)
-{
-	return (c == ' ' || c == '\t');
-}
-
-std::string HttpParser::TrimOWS(const std::string& s)
-{
-	size_t start = 0;
-	while (start < s.size() && IsOWS(s[start]))
-		start++;
-	size_t end = s.size();
-	while (end > start && IsOWS(s[end - 1]))
-		end--;
-	return s.substr(start, end - start);
-}
-
-std::string HttpParser::ToLower(std::string s)
-{
-	for (size_t i = 0; i < s.size(); i++)
-	{
-		unsigned char c = static_cast<unsigned char>(s[i]);
-		if (c >= 'A' && c <= 'Z')
-			s[i] = static_cast<char>(c - 'A' + 'a');
-	}
-	return s;
-}
-
 bool HttpParser::ParseDecimalSize(const std::string& s, size_t* out)
 {
 	if (!out)
 		return false;
-	std::string t = TrimOWS(s);
+	std::string t = http::TrimOWS(s);
 	if (t.empty())
 		return false;
 	size_t n = 0;
@@ -209,8 +183,8 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 	std::string name = header_line.substr(0, colon);
 	// +1 to skip the colon itself.
 	std::string value = header_line.substr(colon + 1);
-	name = TrimOWS(name);
-	value = TrimOWS(value);
+	name = http::TrimOWS(name);
+	value = http::TrimOWS(value);
 	// Empty name for header is invalid.
 	if (name.empty())
 	{
@@ -244,7 +218,7 @@ int HttpParser::ParseSingleHeaderLine(const std::string& header_line)
 		return (-1);
 	}
 
-	name = ToLower(name);
+	name = http::ToLower(name);
 	// If there is already a header with a similar name, append it.
 	// Otherwise just add the value to the corresponding map.
 	if (headers_.find(name) != headers_.end())
@@ -309,7 +283,7 @@ int HttpParser::ParseHeaders()
 	{
 		// Set value to lower just in case.
 		// NB: We are not editing the value itself; we make a copy.
-		std::string te = ToLower(TrimOWS(it->second));
+		std::string te = http::ToLower(http::TrimOWS(it->second));
 		// Only plain "chunked" is supported. Other codings (for example gzip)
 		// would need another decoder, so we reject them instead of guessing.
 		if (te != "chunked")
@@ -411,7 +385,7 @@ int HttpParser::ParseChunkedBody()
 		size_t extension = line.find(';');
 		if (extension != std::string::npos)
 			line = line.substr(0, extension);
-		line = TrimOWS(line);
+		line = http::TrimOWS(line);
 		if (!ParseHexSize(line, &chunk_size_))
 		{
 			LOG_DEBUG("(Invalid Request): Couldn't parse heximal size of Chunked Body", log_ctx_);
@@ -563,7 +537,7 @@ int HttpParser::ParseRequestLine()
 	// input_i_ - j because that is the length of the rest of string.
 	temp = input_buffer_.substr(j, input_i_ - j);
 	// Trim Optional Whitespace left over from the path
-	temp = TrimOWS(temp);
+	temp = http::TrimOWS(temp);
 	if (ParseVersion(temp) == -1)
 	{
 		LOG_DEBUG("(Invalid Request): Version not Supported (" + temp + ")", log_ctx_);
