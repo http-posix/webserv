@@ -62,9 +62,6 @@ class HttpParser
 		int ParseBody();
 		int ParseChunkedBody();
 
-		static bool IsOWS(char c);
-		static std::string TrimOWS(const std::string& s);
-		static std::string ToLower(std::string s);
 		static bool ParseDecimalSize(const std::string& s, size_t* out);
 		static bool ParseHexSize(const std::string& s, size_t* out);
 	public:
