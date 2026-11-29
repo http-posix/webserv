@@ -113,3 +113,14 @@ echo $? # run right after the server stops
 
 
 https://man7.org/linux/man-pages/man2/accept.2.html
+
+
+connection.cpp
+```cpp
+	if (http::ToLower(name) != "status"){
+		if (http::ToLower(name) == "content-length")
+			return true;	// Serialize() adds its own
+		headers_[name] = value;
+		return true;
+	}
+```
