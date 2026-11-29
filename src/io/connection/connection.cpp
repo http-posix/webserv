@@ -135,7 +135,7 @@ InstructionList	Connection::HandleCompleteRequest(){
 
 InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request){
 	InstructionList		instructions{};
-	Cgi					cgi(conn_info_, request, cgi_request, srv_id_);
+	Cgi					cgi(conn_info_, request, cgi_request, LogCtx());
 	HttpStatusCode		status_code = cgi.SpawnChild();
 
 	if (status_code != HttpStatusCode::OK){

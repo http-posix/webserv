@@ -3,6 +3,7 @@
 #include "cgi/env.hpp"
 #include "http/http_status_code.hpp"
 #include "utils/posix.hpp"
+#include "utils/logger/logger.hpp"
 
 #include <string>
 #include <sys/types.h>
@@ -18,13 +19,13 @@
  * - Parent: keeps the non-blocking read end of stdout_pipe_, the
  *   non-blocking write end of stdin_pipe_ (only with a body) and the pid.
  *
- * Short-lived: lives only inside Connection::HandleCompleteRequest().
+ * Short-lived: lives only inside Connection::HandleCgiRoute().
  * Ownership of the pipe fd and the pid moves to StateCGI.
  */
 class Cgi{
 	public:
 		Cgi() = delete;
-		Cgi(const ConnInfo& info, const HttpRequest& req, const CgiRequest& cgi_info, const std::string& srv_id);
+		Cgi(const ConnInfo& info, const HttpRequest& req, const CgiRequest& cgi_info, const LogContext& log_ctx);
 		~Cgi() = default;
 
 		// Copy
@@ -50,7 +51,7 @@ class Cgi{
 		pid_t					pid_ = posix::kInvalidPid;
 		std::array<int, 2>		stdin_pipe_ = {posix::kInvalidFd, posix::kInvalidFd};
 
-		std::string		srv_id_;
+		LogContext		log_ctx_;	// context of the Connection that started the CGI
 		CgiEnv			cgi_env_;
 		std::string		interpreter_;// "/usr/bin/python3" for execve() and argv[0]
 		bool			has_body_;
