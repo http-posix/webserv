@@ -209,7 +209,7 @@ void	EventLoop::AcceptConnection(int entry_fd, const Server& l){
 	
 	Socket	accepted_socket = Socket::adopt(accepted_fd);
 	if (accepted_socket.fd() < 0){
-		LOG_WARN("Failed to adopt accepted client fd", l.srv_id());
+		LOG_WARN("Failed to adopt accepted connection fd", l.srv_id());
 		return ;// fd was closed in adopt() in case of fail
 	}
 
