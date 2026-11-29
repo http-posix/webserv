@@ -35,6 +35,7 @@ class HttpResponse
 		void HandleGet(const RoutedRequest& req);
 		void HandlePost(const RoutedRequest& req);
 		void HandleDelete(const RoutedRequest& req);
+		bool AddCgiHeader(const std::string& line);
 
 	public :
 		class HttpResponseException : public std::exception {
@@ -50,4 +51,5 @@ class HttpResponse
 		HttpResponse(const ServerConfig* cfg, const LogContext& log_ctx) : srv_cfg_(cfg), log_ctx_(log_ctx){};
 		// Serializes the response into a raw HTTP/1.1 wire format string
 		std::string	Serialize() const;
+		bool BuildCgiResponse(const std::string& cgi_output);
 };

@@ -9,46 +9,13 @@
 #include "config/parser/parser.hpp"
 #include "utils/posix.hpp"
 
+#include <cstdlib>
 #include <string>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <array>
 #include <cassert>
 #include <variant>
-
-/* ========================================================================== */
-/*                             Anonymous Namespace                            */
-/* ========================================================================== */
-
-namespace {
-	// TODO: how this could be replaced this with reasponse http?
-	std::string	BuildCgiError(const HttpStatusCode code){
-		std::string	body = std::to_string(code) + "\n";
-
-		return "HTTP/1.1 " + std::to_string(code) + " \r\n"
-			"Content-Type: text/plain\r\n"
-			"Content-Length: " + std::to_string(body.size()) + "\r\n"
-			"Connection: close\r\n"
-			"\r\n" + body;
-	}
-
-	// Later need to check which code returned in the header
-	std::string	BuildCgiResponse(const std::string& cgi_output){
-		std::string	mock_header = "HTTP/1.1 200 OK\r\n";
-		return mock_header + cgi_output;
-	}
-
-	bool	HasHeaderEnd(const std::string& output){
-		return output.find("\r\n\r\n") != std::string::npos
-			|| output.find("\n\n") != std::string::npos;
-	}
-}
-
-// to catch possible bug is we'll forget to move fd from map
-// auto [it, inserted] = clients_.emplace(fd, Connection(std::move(connection)));
-// if (!inserted){
-// 	// TODO: LOG_ERROR — duplicate fd in clients_
-// }
 
 /* ========================================================================== */
 /*                          Constructors & Destructors                        */
@@ -134,16 +101,11 @@ InstructionList	Connection::HandleCompleteRequest(){
 }
 
 InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request){
-	InstructionList		instructions{};
 	Cgi					cgi(conn_info_, request, cgi_request, LogCtx());
 	HttpStatusCode		status_code = cgi.SpawnChild();
 
-	if (status_code != HttpStatusCode::OK){
-		instructions.AddFd(Action::WaitWritable, socket_.fd());
-		state_ = StateWriting{BuildCgiError(status_code), 0};
-		LOG_WARN("cgi spawn failed", LogCtx());
-		return instructions;
-	}
+	if (status_code != HttpStatusCode::OK)
+		return HandleErrorResponse(status_code);
 	return EnterCgiState(cgi, request);
 }
 
@@ -335,18 +297,19 @@ LogContext	Connection::LogCtx() const {
 InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	InstructionList		instructions = StopCgiIo(state_cgi);
 	const pid_t			pid = state_cgi.child_pid;
+	HttpResponse	response(server_config_, LogCtx());
 
 	instructions.AddPid(Action::ReapChild, pid);
 
-	if (!HasHeaderEnd(state_cgi.output)){
-		LOG_WARN("cgi output has no headers", LogCtx());
-		state_ = StateWriting{BuildCgiError(HttpStatusCode::BadGateway), 0};
+	if (!response.BuildCgiResponse(state_cgi.output)){
+		LOG_WARN("cgi output is invalid", LogCtx());
+		response.BuildErrorResponse(HttpStatusCode::BadGateway);
 	}
 	else{
-		state_ = StateWriting{BuildCgiResponse(state_cgi.output), 0};
 		LOG_DEBUG("cgi output ready, pid " + std::to_string(pid), LogCtx());
 	}
 
+	state_ = StateWriting{response.Serialize(), 0};
 	last_activity_ = Clock::now();
 	return instructions;
 }
@@ -367,10 +330,12 @@ InstructionList	Connection::DiscardWhileCgi([[maybe_unused]]ssize_t recv_bytes){
 
 InstructionList	Connection::AbortCgi(StateCGI& state_cgi, HttpStatusCode code){
 	InstructionList	instructions = StopCgiIo(state_cgi);
-	
+	HttpResponse	response(server_config_, LogCtx());
+
 	instructions.AddPid(Action::KillChild, state_cgi.child_pid);
 
-	state_ = StateWriting{BuildCgiError(code), 0};
+	response.BuildErrorResponse(code);
+	state_ = StateWriting{response.Serialize(), 0};
 	last_activity_ = Clock::now();
 	return instructions;
 }
