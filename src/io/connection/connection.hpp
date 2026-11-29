@@ -50,13 +50,11 @@ class Connection{
 		InstructionList	OnCgiWritable();
 		InstructionList	HandleTimeouts(Clock::time_point now);
 
-		const std::string	srv_id() const noexcept;
 		bool				InStateCgi() const noexcept;
 		int					cgi_read_fd() const noexcept;
 		int					cgi_write_fd() const noexcept;
 		pid_t				cgi_pid() const noexcept;
 		LogContext			LogCtx() const;
-		// const ServerConfig&	server_config() const noexcept;
 
 	private:
 		static constexpr size_t					kBufSize = 4096;

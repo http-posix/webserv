@@ -290,7 +290,7 @@ InstructionList	EventLoop::HandleSocketEvent(pollfd entry, Connection& conn){
 			LOG_ERROR("POLLNVAL", conn.LogCtx());
 		else
 			LOG_DEBUG("hangup/error revents=" + ReventsToString(entry.revents), conn.LogCtx());
-		instructions.Add(Action::CloseConnection, entry.fd);
+		instructions.AddFd(Action::CloseConnection, entry.fd);
 	}
 	return instructions;
 }
@@ -391,13 +391,10 @@ void	EventLoop::CloseConnection(int fd){
 		if (pipe_read_fd != posix::kInvalidFd){
 			pm_.Unwatch(pipe_read_fd);
 			cgi_owners_.erase(pipe_read_fd);
-			// ::close(pipe_read_fd);
-			// pipe_fd = posix::kInvalidFd;
 		}
 		if (pipe_write_fd != posix::kInvalidFd){
 			pm_.Unwatch(pipe_write_fd);
 			cgi_owners_.erase(pipe_write_fd);
-			// ::close(pipe_write_fd);
 		}
 		reaper_.Abort(pid);
 		LOG_DEBUG("cgi process aborted", ctx);

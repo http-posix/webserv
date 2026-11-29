@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 // using namespace is trade-off:
-// `-` compiler woudn't catch mistake in naming and implicitly will create a new function. 
+// `-` compiler wouldn't catch mistake in naming and implicitly will create a new function. 
 // `+` shorter call for class UniqueFd
 
 namespace posix{
