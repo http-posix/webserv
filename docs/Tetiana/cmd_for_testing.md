@@ -191,3 +191,11 @@ Run the server in one terminal, siege in a second, and the monitors below in a t
 | `ulimit -n 4096` | Set the limit for this terminal and the programs started from it |
 | `ulimit -Hn` | Show the hard limit; the soft limit cannot go above it |
 
+## different
+
+```bash
+curl -i 127.1.0.1:8080/cgi-bin/status_404.py
+curl -i 127.1.0.1:8080/cgi-bin/hello.py
+curl -i 127.1.0.1:8080/cgi-bin/no_headers.py
+curl -i 127.0.0.1:8080/cgi-bin/infinity_loop.py
+```
