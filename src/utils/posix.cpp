@@ -32,8 +32,7 @@ bool	SetNonBlockingMode(int fd, const std::string& fd_type, const std::string& c
 	if (::fcntl(fd, F_SETFL, O_NONBLOCK) == kSyscallError){
 		LOG_ERROR("fcntl(F_SETFL) failed on " + fd_type + " "
 			+ std::to_string(fd) + ": "
-			+ std::string(strerror(errno))
-			+ ctx);
+			+ std::string(strerror(errno)), ctx);
 		return false;
 	}
 	return true;
