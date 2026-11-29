@@ -40,8 +40,8 @@ namespace {
 Cgi::Cgi(const ConnInfo& info,
 		const HttpRequest& req,
 		const CgiRequest& cgi_info,
-		const std::string& srv_id):
-	srv_id_(srv_id),
+		const LogContext& log_ctx):
+	log_ctx_(log_ctx),
 	cgi_env_(info, req, cgi_info),
 	interpreter_(cgi_info.interpreter),
 	has_body_(!req.body_.empty())
@@ -67,19 +67,19 @@ HttpStatusCode	Cgi::SpawnChild(){
 
 	pid_ = ::fork();
 	if (pid_ == posix::kInvalidPid){
-		LOG_ERROR("Failed fork() ", srv_id_);
+		LOG_ERROR("fork() failed", log_ctx_);
 		ClosePipeFds(stdout_pipe_);
 		ClosePipeFds(stdin_pipe_);
 		return HttpStatusCode::InternalServerError;
 	}
 	if (pid_ == posix::kForkChild){
 		if (::dup2(stdout_pipe_[kWriteEnd], STDOUT_FILENO) == posix::kSyscallError){
-			LOG_ERROR("dup2() failed",  srv_id_);
+			LOG_ERROR("dup2() failed", log_ctx_);
 			std::_Exit(1);
 		}
 		if (has_body_){
 			if (::dup2(stdin_pipe_[kReadEnd], STDIN_FILENO) == posix::kSyscallError){
-				LOG_ERROR("dup2() failed", srv_id_);
+				LOG_ERROR("dup2() failed", log_ctx_);
 				std::_Exit(1);
 			}
 		}
@@ -139,10 +139,10 @@ void	Cgi::CloseInheritedFds(){
 
 bool	Cgi::OpenPipe(std::array<int, 2>& fds, int server_end, const char* name){
 	if (::pipe(fds.data()) == posix::kSyscallError){
-		LOG_ERROR(std::string("Failed pipe() for ") + name, srv_id_);
+		LOG_ERROR(std::string("Failed pipe() for ") + name, log_ctx_);
 		return false;
 	}
-	if (!posix::SetNonBlockingMode(fds[server_end], "pipe fd", srv_id_)){
+	if (!posix::SetNonBlockingMode(fds[server_end], "pipe fd", log_ctx_.srv_id)){
 		ClosePipeFds(fds);
 		return false;
 	}
@@ -155,7 +155,7 @@ bool	Cgi::CheckInterpreter(){
 	if (::stat(interpreter_.c_str(), &st) == posix::kSyscallError
 		|| !S_ISREG(st.st_mode)
 		|| ::access(interpreter_.c_str(), X_OK) == posix::kSyscallError){
-		LOG_ERROR("cgi interpreter not executable: " + interpreter_, srv_id_);
+		LOG_ERROR("cgi interpreter not executable: " + interpreter_, log_ctx_);
 		return false;
 	}
 	return true;
