@@ -148,6 +148,9 @@ void HttpResponse::SetStatus(int status_code)
 		case (MethodNotAllowed) : status_text_ = "Method Not Allowed"; break ;
 		case (PayloadTooLarge) : status_text_ = "Payload Too Large"; break ;
 		case (UnsupportedMediaType) : status_text_ = "Unsupported Media Type"; break ;
+		case (InternalServerError) : status_text_ = "Internal Server Error"; break ;
+		case (BadGateway) : status_text_ = "Bad Gateway"; break ;
+		case (GatewayTimeout) : status_text_ = "Gateway Timeout"; break ;
 		default :
 			{
 				LOG_WARN("Error code: \'" + std::to_string(status_code) + "\' has not been implemented (yet)!", log_ctx_);
