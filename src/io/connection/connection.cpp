@@ -16,6 +16,7 @@
 #include <array>
 #include <cassert>
 #include <variant>
+#include <filesystem>
 
 /* ========================================================================== */
 /*                          Constructors & Destructors                        */
@@ -65,7 +66,14 @@ InstructionList	Connection::OnReadable(){
 	LOG_DEBUG("recv " + std::to_string(recv_bytes) + " bytes", LogCtx());
 	// Passing recv_bytes (instead of relying on '\0') allows chunk data to
 	// contain binary bytes.
-	return ProcessReceivedBytes(buf, static_cast<size_t>(recv_bytes));
+	try {
+		instructions =  ProcessReceivedBytes(buf, static_cast<size_t>(recv_bytes));
+	}
+	catch (const std::filesystem::filesystem_error& e){
+		LOG_WARN(e.what(), LogCtx());
+		return HandleErrorResponse(HttpStatusCode::InternalServerError);
+	}
+	return instructions;
 }
 
 InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length){
@@ -152,7 +160,7 @@ InstructionList Connection::HandleErrorResponse(int status_code)
 }
 
 // ssize_t send(size_t size;
-                    //   int sockfd, const void buf[size], size_t size,
+					//   int sockfd, const void buf[size], size_t size,
 					//  int flags);
 
 InstructionList	Connection::OnWritable(){
