@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hang up · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/slowloris.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html" aria-current="page">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<h2>Correct: it hangs up</h2>
+<h3>The story</h3>
+<p>Slowloris was released in June 2009 by Robert "RSnake" Hansen. It opens many connections
+and sends a request that never ends: every few seconds one more header line, but never the
+empty line that finishes the headers.</p>
+<p>Apache gave every connection its own worker. Enough slow clients, and there were no workers
+left for real visitors. Servers with an event loop, like nginx and lighttpd, held up much better:
+an idle connection costs them almost nothing.</p>
+<p>Our server has one more defence: a header timeout counted from <code>accept()</code>.
+Sending a line every few seconds does not reset it. After 60 seconds without complete
+headers, we hang up.</p>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Slowloris_(cyber_attack)" target="_blank" rel="noopener">Slowloris (Wikipedia)</a></li>
+</ul>
+<h3>Try it</h3>
+<p>Run this in a terminal. It sends one header line every 5 seconds, forever:</p>
+<pre><code>(printf 'GET / HTTP/1.1\r\nHost: x\r\n'; while true; do printf 'X-a: b\r\n'; sleep 5; done) | nc 127.0.0.1 8080</code></pre>
+<p>While it runs, click around this site: everything still works.
+After about a minute <code>nc</code> exits on its own: the server closed the connection.</p>
+<a role="button" href="/cgi-bin/finish.py">Finish and see your score</a>
+</article>
+<script>
+// Remember the first answer for a card in a cookie, e.g. q1995=right.
+// Later answers do not overwrite it: only the first try counts.
+function record(year, result) {
+  const name = "q" + year + "=";
+  if (document.cookie.split("; ").some(c => c.startsWith(name))) return;
+  document.cookie = name + result + "; path=/; max-age=86400; SameSite=Lax";
+}
+</script>
+<script>record("2009", "right");</script>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Every 5 s</th><td>a new header line arrives, <code>poll()</code> reads it, the parser asks for more</td></tr>
+<tr><th>Meanwhile</th><td>other clients are served as usual: nobody waits for this one</td></tr>
+<tr><th>After 60 s</th><td>headers still incomplete → <code>kHeaderTimeout</code> → the server closes the connection</td></tr>
+<tr><th>Response</th><td>none: we simply hang up</td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

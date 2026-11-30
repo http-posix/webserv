@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CERN httpd · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/first-server.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html" aria-current="page">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<h2>Correct: CERN httpd</h2>
+<p>Later renamed W3C httpd. It ran on a NeXT computer with a hand-written sticker:
+<em>"This machine is a server. DO NOT POWER IT DOWN!!"</em></p>
+<h3>The story</h3>
+<p>CERN had thousands of scientists from dozens of countries, all using different computers.
+People came for a few years and left, and their documents got lost with them.
+In 1989 Tim Berners-Lee wrote a proposal to fix this: documents that link to each other,
+readable from any machine.</p>
+<p>His boss wrote on the cover: <em>"Vague but exciting..."</em>. That was enough.
+By the end of 1990 there was a server, a browser and the first website.
+In 1993 CERN put the web in the public domain, and everyone could build on it for free.</p>
+<p>That first website is still online. <a href="/first-website">Visit it</a>:
+our server sends you there with a redirect.</p>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://www.w3.org/History/1989/proposal.html" target="_blank" rel="noopener">Tim Berners-Lee, Information Management: A Proposal (1989)</a></li>
+</ul>
+<a role="button" href="/http09.html">Next card</a>
+</article>
+<script>
+// Remember the first answer for a card in a cookie, e.g. q1995=right.
+// Later answers do not overwrite it: only the first try counts.
+function record(year, result) {
+  const name = "q" + year + "=";
+  if (document.cookie.split("; ").some(c => c.startsWith(name))) return;
+  document.cookie = name + result + "; path=/; max-age=86400; SameSite=Lax";
+}
+</script>
+<script>record("1990", "right");</script>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET /first-website</code></td></tr>
+<tr><th>Config</th><td><code>location /first-website &#123; return 302 http://info.cern.ch/…; &#125;</code></td></tr>
+<tr><th>Response</th><td><code>302 Found</code> with a <code>Location</code> header. The browser follows it on its own</td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

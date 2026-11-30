@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>405 Method Not Allowed · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+
+</header>
+<main>
+<article>
+<p class="code">405</p>
+<h2>Method Not Allowed</h2>
+<p>This location only accepts GET. In 1991, so did the whole web.</p>
+<button type="button" onclick="history.back()">Go back</button>
+</article>
+<script>
+// Remember the first answer for a card in a cookie, e.g. q1995=right.
+// Later answers do not overwrite it: only the first try counts.
+function record(year, result) {
+  const name = "q" + year + "=";
+  if (document.cookie.split("; ").some(c => c.startsWith(name))) return;
+  document.cookie = name + result + "; path=/; max-age=86400; SameSite=Lax";
+}
+</script>
+<script>
+const questions = {
+  "/byte-order.html": "1980", "/first-server.html": "1990", "/http09.html": "1991",
+  "/cgi.html": "1993", "/apache.html": "1995", "/c10k.html": "1999", "/slowloris.html": "2009"
+};
+if (document.referrer) {
+  const year = questions[new URL(document.referrer).pathname];
+  if (year) record(year, "wrong");
+}
+</script>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

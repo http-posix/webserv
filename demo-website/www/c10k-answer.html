@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One thread · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/c10k.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html" aria-current="page">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<h2>Correct: one thread</h2>
+<h3>The story</h3>
+<p>In 1999 the web was growing fast, but servers were built the old way: one process or
+one thread for every client. 10,000 clients meant 10,000 threads, and the machine spent
+more time switching between them than doing work. Kegel noticed the hardware was ready;
+the software was not.</p>
+<p>Operating systems answered with better tools: kqueue in FreeBSD (2000) and epoll in
+Linux (2002). In 2004 Igor Sysoev released nginx, written for a busy Russian site,
+Rambler. One process, thousands of connections, an event loop. Today people talk about C10M:
+ten million.</p>
+<h3>Read more</h3>
+<ul>
+<li><a href="http://www.kegel.com/c10k.html" target="_blank" rel="noopener">Dan Kegel, The C10K problem</a></li>
+</ul>
+<h3>Don't believe we use one thread? Three tests.</h3>
+<p><strong>1. Two slow scripts at once.</strong> <code>slow.py</code> sleeps for 5 seconds before it answers.
+Open it in two tabs, quickly. If our one thread waited for the script, the second tab
+would need 10 seconds. It needs about 5: while the scripts sleep, <code>poll()</code> keeps serving everyone else.</p>
+<p class="answers">
+<a role="button" href="/cgi-bin/slow.py" target="_blank">slow.py, tab 1</a>
+<a role="button" href="/cgi-bin/slow.py" target="_blank">slow.py, tab 2</a>
+</p>
+<p><strong>2. A script that never ends.</strong> <code>loop.py</code> is an endless loop.
+After the CGI timeout (20 s) the server stops it and answers <code>504</code>. Meanwhile every other tab still works.</p>
+<p class="answers"><a role="button" href="/cgi-bin/loop.py" target="_blank">loop.py</a></p>
+<p><strong>3. A script that crashes.</strong> <code>crash.py</code> divides by zero and dies
+before it prints a single header. The server answers <code>502</code> and carries on.</p>
+<p class="answers"><a role="button" href="/cgi-bin/crash.py" target="_blank">crash.py</a></p>
+<a role="button" href="/slowloris.html">Next card</a>
+</article>
+<script>
+// Remember the first answer for a card in a cookie, e.g. q1995=right.
+// Later answers do not overwrite it: only the first try counts.
+function record(year, result) {
+  const name = "q" + year + "=";
+  if (document.cookie.split("; ").some(c => c.startsWith(name))) return;
+  document.cookie = name + result + "; path=/; max-age=86400; SameSite=Lax";
+}
+</script>
+<script>record("1999", "right");</script>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Each script</th><td>is a separate process: <code>fork()</code> + <code>execve()</code></td></tr>
+<tr><th>The server</th><td>does not wait for it. It only watches the script's pipe in <code>poll()</code></td></tr>
+<tr><th>Pipe readable</th><td>read the output → build the response → send</td></tr>
+<tr><th>Timeout</th><td>kill the script, reap the child, answer <code>504 Gateway Timeout</code></td></tr>
+<tr><th>No headers</th><td>the output is not valid CGI → <code>502 Bad Gateway</code></td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patches · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/apache.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html" aria-current="page">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<h2>Correct: patches to NCSA HTTPd</h2>
+<h3>The story</h3>
+<p>NCSA HTTPd was the web server of the early web. Then its main developer left NCSA,
+and nobody was maintaining it. Webmasters kept fixing bugs on their own servers and
+sharing the fixes. In 1995 a group of them put the patches together and released one server.</p>
+<p>Within about a year it was the most popular web server on the internet, and it kept that spot for many years.
+It also gave open source a new model: a group of volunteers, not one company, owning a big project.</p>
+<p>Hence the legend: Apache is <em>"a patchy server"</em>. The real origin of the name is still debated.</p>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://httpd.apache.org/ABOUT_APACHE.html" target="_blank" rel="noopener">About the Apache HTTP Server Project</a></li>
+</ul>
+<a role="button" href="/c10k.html">Next card</a>
+</article>
+<script>
+// Remember the first answer for a card in a cookie, e.g. q1995=right.
+// Later answers do not overwrite it: only the first try counts.
+function record(year, result) {
+  const name = "q" + year + "=";
+  if (document.cookie.split("; ").some(c => c.startsWith(name))) return;
+  document.cookie = name + result + "; path=/; max-age=86400; SameSite=Lax";
+}
+</script>
+<script>record("1995", "right");</script>
+<article>
+<h3>Send us your patch</h3>
+<p>Upload a small file. Pick an image (png, jpg or gif): our server knows its MIME type,
+so the browser shows it instead of downloading it. Bigger than 1 MB? Expect <code>413</code>.</p>
+<input type="file" id="patch">
+<button type="button" onclick="sendPatch()">Upload</button>
+<p><code id="result">nothing sent yet</code></p>
+<div id="after" hidden>
+<p><a id="link" href="#">Open your patch</a> · <a href="/upload/">See all patches</a></p>
+<button type="button" class="secondary" onclick="revertPatch()">Revert patch</button>
+<p><small>After the revert, "Open your patch" gives <code>404</code>.</small></p>
+</div>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Upload</th><td><code>POST /upload</code> → file saved to <code>upload_store</code> → <code>201 Created</code></td></tr>
+<tr><th>Too big</th><td>body over <code>client_max_body_size 1mb</code> → <code>413 Payload Too Large</code></td></tr>
+<tr><th>List</th><td><code>GET /upload/</code> → no index file, <code>autoindex on</code> → generated listing</td></tr>
+<tr><th>Open</th><td><code>GET /upload/name</code> → <code>200</code>, MIME type from the extension</td></tr>
+<tr><th>Revert</th><td><code>DELETE /upload/name</code> → <code>204 No Content</code></td></tr>
+</table>
+
+</details>
+
+<script>
+// Upload: raw file body + Content-Disposition header with the file name.
+// DELETE: an HTML form can only send GET or POST, so fetch() is needed.
+let lastName = "";
+
+function safeName(name) {
+  return name.replace(/[^A-Za-z0-9._-]/g, "_");
+}
+
+async function sendPatch() {
+  const file = document.getElementById("patch").files[0];
+  const out = document.getElementById("result");
+  if (!file) { out.textContent = "Choose a file first."; return; }
+  lastName = safeName(file.name);
+  const res = await fetch("/upload", {
+    method: "POST",
+    headers: { "Content-Disposition": "attachment; filename=" + lastName },
+    body: file
+  });
+  out.textContent = "POST /upload → " + res.status + " " + res.statusText;
+  if (res.status === 201) {
+    document.getElementById("link").href = "/upload/" + lastName;
+    document.getElementById("after").hidden = false;
+  }
+}
+
+async function revertPatch() {
+  const res = await fetch("/upload/" + lastName, { method: "DELETE" });
+  document.getElementById("result").textContent =
+    "DELETE /upload/" + lastName + " → " + res.status + " " + res.statusText;
+}
+</script>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

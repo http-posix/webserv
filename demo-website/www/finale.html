@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All tests · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/cgi-bin/finish.py">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+
+</header>
+<main>
+<article>
+<h2>That's the tour</h2>
+<p>You clicked through three decades of web servers, and every click was a real request
+with a real answer. Here is what you just tested, and how to test it again without a browser.</p>
+<p><small>One more thing: we have a <a href="/secret/">secret folder</a>. You can try.</small></p>
+</article>
+<figure>
+<table>
+<thead><tr><th>Card</th><th>Feature</th><th>Expected</th><th>Try it</th></tr></thead>
+<tbody>
+<tr><td>–</td><td>index, MIME types</td><td><code>200</code></td><td><code>curl -i http://127.0.0.1:8080/</code></td></tr>
+<tr><td>1980</td><td>CGI environment</td><td><code>200</code></td><td><code>curl -s "http://127.0.0.1:8080/cgi-bin/byteorder.py?answer=big"</code></td></tr>
+<tr><td>1990</td><td>missing file, custom error page</td><td><code>404</code></td><td><code>curl -i http://127.0.0.1:8080/wrong/apache</code></td></tr>
+<tr><td>1990</td><td>redirect</td><td><code>302</code></td><td><code>curl -i http://127.0.0.1:8080/first-website</code></td></tr>
+<tr><td>1991</td><td>method not allowed in location</td><td><code>405</code></td><td><code>curl -i -X POST -d x http://127.0.0.1:8080/http09/answer.html</code></td></tr>
+<tr><td>1993</td><td>CGI with QUERY_STRING</td><td><code>200</code></td><td><code>curl -i "http://127.0.0.1:8080/cgi-bin/guess.py?year=2004"</code></td></tr>
+<tr><td>1993</td><td>Status header from the script</td><td><code>400</code></td><td><code>curl -i "http://127.0.0.1:8080/cgi-bin/guess.py?year=soon"</code></td></tr>
+<tr><td>1993</td><td>missing CGI interpreter</td><td><code>500</code></td><td><code>curl -i http://127.0.0.1:8080/cgi-bin/hello.rb</code></td></tr>
+<tr><td>1995</td><td>upload</td><td><code>201</code></td><td><code>curl -i -X POST -H "Content-Disposition: attachment; filename=patch.png" --data-binary @patch.png http://127.0.0.1:8080/upload</code></td></tr>
+<tr><td>1995</td><td>autoindex</td><td><code>200</code></td><td><code>curl -i http://127.0.0.1:8080/upload/</code></td></tr>
+<tr><td>1995</td><td>delete</td><td><code>204</code></td><td><code>curl -i -X DELETE http://127.0.0.1:8080/upload/patch.png</code></td></tr>
+<tr><td>1995</td><td>body too large</td><td><code>413</code></td><td><code>head -c 2000000 /dev/zero | tr '\0' a | curl -i -X POST --data-binary @- http://127.0.0.1:8080/upload</code></td></tr>
+<tr><td>1999</td><td>non-blocking CGI (about 5 s, not 10)</td><td><code>200</code></td><td><code>time (curl -s http://127.0.0.1:8080/cgi-bin/slow.py & curl -s http://127.0.0.1:8080/cgi-bin/slow.py & wait)</code></td></tr>
+<tr><td>1999</td><td>CGI timeout</td><td><code>504</code></td><td><code>curl -i http://127.0.0.1:8080/cgi-bin/loop.py</code></td></tr>
+<tr><td>1999</td><td>CGI crash</td><td><code>502</code></td><td><code>curl -i http://127.0.0.1:8080/cgi-bin/crash.py</code></td></tr>
+<tr><td>2009</td><td>header timeout</td><td><code>closed</code></td><td><code>(printf 'GET / HTTP/1.1\r\nHost: x\r\n'; while true; do printf 'X-a: b\r\n'; sleep 5; done) | nc 127.0.0.1 8080</code></td></tr>
+<tr><td>–</td><td>directory without index</td><td><code>403</code></td><td><code>curl -i http://127.0.0.1:8080/secret/</code></td></tr>
+<tr><td>–</td><td>load test</td><td><code>&gt;99.5%</code></td><td><code>siege -b -c 25 -t 30S http://127.0.0.1:8080/</code></td></tr>
+</tbody>
+</table>
+</figure>
+<a role="button" href="/cgi-bin/finish.py">Back to your score</a>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

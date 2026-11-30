@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Just GET · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/http09.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html" aria-current="page">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<h2>Correct: just GET</h2>
+<p>A whole request looked like this: <code>GET /page</code>. That's it.</p>
+<h3>The story</h3>
+<p>No status codes meant no 404: if a page was missing, the server just sent back
+a page that said so. No headers meant no <code>Content-Type</code>,
+so the web could only carry HTML. No images, no files, no forms.</p>
+<p>Then people wanted more, and every server added its own extras. HTTP/1.0
+(RFC 1945, 1996) wrote down what had become common: POST, HEAD, headers, status codes.</p>
+<p>And the name? In 1991 nobody called it 0.9: the protocol had no version at all.
+The number came later, to mean "the one before 1.0".</p>
+<p>Our server speaks HTTP/1.1, but this location still follows the old rule: GET only.</p>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://www.w3.org/Protocols/HTTP/AsImplemented.html" target="_blank" rel="noopener">The Original HTTP as defined in 1991</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc1945" target="_blank" rel="noopener">RFC 1945: HTTP/1.0</a></li>
+</ul>
+<a role="button" href="/cgi.html">Next card</a>
+</article>
+<script>
+// Remember the first answer for a card in a cookie, e.g. q1995=right.
+// Later answers do not overwrite it: only the first try counts.
+function record(year, result) {
+  const name = "q" + year + "=";
+  if (document.cookie.split("; ").some(c => c.startsWith(name))) return;
+  document.cookie = name + result + "; path=/; max-age=86400; SameSite=Lax";
+}
+</script>
+<script>record("1991", "right");</script>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET /http09/answer.html</code></td></tr>
+<tr><th>Router</th><td>location <code>/http09</code> allows <code>GET</code> → OK</td></tr>
+<tr><th>Response</th><td><code>200 OK</code></td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>
