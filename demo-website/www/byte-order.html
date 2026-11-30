@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Byte order · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html" aria-current="page">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<p class="year">1980</p>
+<h2>Byte order</h2>
+<p>Before computers could share a web, they had to agree on something smaller:
+in which order to send the bytes of a number.</p>
+<p>Our port is 8080. In hex that is <code>0x1F90</code>: two bytes.
+<code>1F</code> is the big end, <code>90</code> is the little end.</p>
+<h3>In which order do they travel over the network?</h3>
+<p class="answers"><a role="button" href="/cgi-bin/byteorder.py?answer=big">1F 90: big end first</a>
+<a role="button" href="/cgi-bin/byteorder.py?answer=little">90 1F: little end first</a></p>
+<details>
+<summary>Hint</summary>
+<p>Humans write the big end first. So did the people who designed TCP/IP.</p>
+</details>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET /cgi-bin/byteorder.py?answer=…</code></td></tr>
+<tr><th>Server</th><td>starts the script and passes your address and port in <code>REMOTE_ADDR</code> and <code>SERVER_PORT</code></td></tr>
+<tr><th>Script</th><td>shows your own address and port, byte by byte</td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>
