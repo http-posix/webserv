@@ -1,0 +1,200 @@
+/* Our look on top of pico.classless.min.css.
+   Colours come from the logo: near-black background, green line. */
+
+:root,
+[data-theme="dark"] {
+  --green: #3dd457;
+  --green-light: #94e7a2;
+  --bg: #0d1117;
+  --card: #161b22;
+  --line: #30363d;
+
+  --pico-background-color: var(--bg);
+  --pico-card-background-color: var(--card);
+  --pico-card-sectioning-background-color: var(--card);
+  --pico-muted-border-color: var(--line);
+  --pico-primary: var(--green);
+  --pico-primary-hover: var(--green-light);
+  --pico-primary-background: var(--green);
+  --pico-primary-hover-background: var(--green-light);
+  --pico-primary-border: var(--green);
+  --pico-primary-hover-border: var(--green-light);
+  --pico-primary-inverse: var(--bg);
+  --pico-primary-focus: rgba(61, 212, 87, 0.3);
+  --pico-font-size: 106%;
+  --pico-line-height: 1.6;
+}
+
+/* One narrow reading column instead of the full screen */
+body > header,
+body > main,
+body > footer {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* Header: logo + name on the left, progress and GitHub on the right */
+body > header nav {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.5rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--pico-color);
+  font-family: var(--pico-font-family-monospace);
+  font-weight: 700;
+  text-decoration: none;
+}
+.brand img {
+  width: 2rem;
+  height: 2rem;
+}
+nav small {
+  color: var(--pico-muted-color);
+  font-family: var(--pico-font-family-monospace);
+}
+
+/* Card navigation: one chip per year, plus Finish */
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 2rem;
+}
+.cards a {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--pico-border-radius);
+  color: var(--pico-muted-color);
+  font-family: var(--pico-font-family-monospace);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.cards a:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.cards a[aria-current="page"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--bg);
+}
+.cards .finish {
+  margin-left: auto;
+}
+
+/* Cards */
+article {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.year {
+  margin-bottom: 0.25rem;
+  color: var(--green);
+  font-family: var(--pico-font-family-monospace);
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
+article h2 {
+  margin-bottom: 1rem;
+}
+article h3 {
+  margin-top: 1.5rem;
+  font-size: 1.15rem;
+}
+
+/* Answers: outlined green buttons, filled on hover */
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0;
+}
+.answers form {
+  margin: 0;
+}
+.answers a,
+.answers button {
+  background: transparent;
+  border: 1px solid var(--green);
+  color: var(--green);
+}
+.answers a:hover,
+.answers button:hover {
+  background: var(--green);
+  color: var(--bg);
+}
+
+/* "Under the hood": looks like a terminal panel */
+.hood {
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--pico-border-radius);
+  font-size: 0.85em;
+}
+.hood summary {
+  color: var(--green-light);
+  font-family: var(--pico-font-family-monospace);
+}
+.hood table {
+  margin: 0.5rem 0 0;
+}
+.hood th,
+.hood td {
+  background: transparent;
+}
+.hood th {
+  width: 8rem;
+  color: var(--pico-muted-color);
+  font-weight: 400;
+}
+
+/* Error pages: big status code */
+.code {
+  margin: 0;
+  color: var(--green);
+  font-family: var(--pico-font-family-monospace);
+  font-size: 4rem;
+  line-height: 1;
+}
+
+body > footer {
+  padding-top: 2rem;
+  color: var(--pico-muted-color);
+  font-size: 0.85em;
+}
+
+/* Tighter spacing */
+body > main {
+  padding-top: 0;
+}
+.year + h2,
+.year + h1 {
+  margin-top: 0;
+}
+.brand img {
+  width: auto;
+  height: 1.6rem;
+}
+
+/* Score page */
+.score {
+  font-size: 1.4rem;
+}
+.score small {
+  margin-left: 0.5rem;
+  color: var(--pico-muted-color);
+  font-size: 0.9rem;
+}
+td.right {
+  color: var(--green);
+}
+td.wrong {
+  color: #f0883e;
+}
+td.skipped {
+  color: var(--pico-muted-color);
+}

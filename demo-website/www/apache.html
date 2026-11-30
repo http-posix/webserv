@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apache · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/cgi.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html" aria-current="page">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<p class="year">1995</p>
+<h2>Apache</h2>
+<p>NCSA HTTPd was the most popular web server, but its development had stalled.
+Webmasters kept fixing it themselves and collecting each other's fixes.</p>
+<h3>Apache was built from…</h3>
+<p class="answers"><a role="button" href="/wrong/cern-rewrite">a rewrite of CERN httpd</a>
+<a role="button" href="/apache-answer.html">patches to NCSA HTTPd</a>
+<a role="button" href="/wrong/nginx-fork">a fork of nginx (nginx: 2004)</a></p>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET</code> on the link you click</td></tr>
+<tr><th>Right answer</th><td>the file exists → <code>200 OK</code></td></tr>
+<tr><th>Wrong answer</th><td>the file does not exist → <code>404 Not Found</code>, our page from <code>error_page 404</code></td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

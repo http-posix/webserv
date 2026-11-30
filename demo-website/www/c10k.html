@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C10k · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/apache.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html" aria-current="page">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<p class="year">1999</p>
+<h2>The C10k problem</h2>
+<p>Dan Kegel asked a simple question: how can one server handle 10,000 clients at the same time?
+His answer was a list of strategies. One of them: one thread serves many clients, using
+non-blocking I/O and a call that says which connections are ready (<code>poll</code>,
+<code>epoll</code>, <code>kqueue</code>).</p>
+<p>The design behind it is called the <strong>Reactor pattern</strong>: wait for events,
+react to each one quickly, never block.</p>
+<h3>How many threads does this server use to serve you right now?</h3>
+<p class="answers"><a role="button" href="/wrong/thread-per-visitor">One per visitor</a>
+<a role="button" href="/wrong/ten-thousand">10,000</a>
+<a role="button" href="/c10k-answer.html">Just 1</a></p>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET</code> on the link you click</td></tr>
+<tr><th>Right answer</th><td>the file exists → <code>200 OK</code></td></tr>
+<tr><th>Wrong answer</th><td>the file does not exist → <code>404 Not Found</code>, our page from <code>error_page 404</code></td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

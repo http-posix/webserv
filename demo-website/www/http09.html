@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP/0.9 · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/first-server.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html" aria-current="page">1991</a>
+<a href="/cgi.html">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<p class="year">1991</p>
+<h2>HTTP/0.9</h2>
+<p>The first version of HTTP was tiny. A request was a single line.
+No headers, no status codes, not even a version number.
+The server sent the page and closed the connection.</p>
+<h3>How many methods did HTTP/0.9 have?</h3>
+<div class="answers">
+<form method="get" action="/http09/answer.html"><button type="submit">Just one: GET</button></form>
+<form method="post" action="/http09/answer.html"><button type="submit">Two: GET and POST</button></form>
+</div>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Both buttons</th><td>send a request to the same URL: <code>/http09/answer.html</code></td></tr>
+<tr><th>Only difference</th><td>the method: <code>GET</code> or <code>POST</code></td></tr>
+<tr><th>Config</th><td><code>location /http09 &#123; methods GET; &#125;</code></td></tr>
+<tr><th>Expected</th><td><code>GET</code> → <code>200 OK</code>, <code>POST</code> → <code>405 Method Not Allowed</code></td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>
