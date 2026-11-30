@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+
+</header>
+<main>
+<p class="year">http-posix / webserv</p>
+<h1>An HTTP/1.1 server in C++17</h1>
+<p>One thread, one <code>poll()</code> loop, no magic.</p>
+<article>
+<p>This is a short quiz about web servers: seven cards, from 1980 to 2009.
+Every answer you click is a real HTTP request, and every card shows what our server did with it.</p>
+<p>Go in order or jump around with the years at the top. Wrong answers are allowed and even encouraged.</p>
+<a role="button" href="/byte-order.html">Start the tour</a>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET /</code></td></tr>
+<tr><th>Router</th><td><code>/</code> is a directory, so the <code>index</code> directive appends <code>index.html</code></td></tr>
+<tr><th>Response</th><td><code>200 OK</code>, <code>Content-Type: text/html</code></td></tr>
+<tr><th>Also</th><td><code>GET /pico.classless.min.css</code> → <code>200</code>, <code>text/css</code></td></tr>
+</table>
+<p>If this page has styles, MIME types work: the browser only applies CSS served as <code>text/css</code>.</p>
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>

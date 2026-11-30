@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGI · webserv</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/pico.classless.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header>
+<nav>
+<ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
+<ul><li><a href="/http09.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+</nav>
+<p class="cards"><a href="/byte-order.html">1980</a>
+<a href="/first-server.html">1990</a>
+<a href="/http09.html">1991</a>
+<a href="/cgi.html" aria-current="page">1993</a>
+<a href="/apache.html">1995</a>
+<a href="/c10k.html">1999</a>
+<a href="/slowloris.html">2009</a>
+<a class="finish" href="/cgi-bin/finish.py">Finish</a></p>
+</header>
+<main>
+<article>
+<p class="year">1993</p>
+<h2>CGI</h2>
+<p>NCSA HTTPd introduced CGI: the server runs a program and sends its output to the browser.
+It was not a standard. It was an informal agreement between developers, and it worked.</p>
+<h3>In which year did CGI become an official standard?</h3>
+<form method="get" action="/cgi-bin/guess.py">
+<input type="text" name="year" inputmode="numeric" placeholder="e.g. 1997" required>
+<button type="submit">Guess</button>
+</form>
+</article>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET /cgi-bin/guess.py?year=…</code></td></tr>
+<tr><th>Router</th><td><code>.py</code> in location <code>/cgi-bin</code> → CGI, interpreter <code>/usr/bin/python3</code></td></tr>
+<tr><th>Server</th><td><code>fork()</code>, <code>execve()</code>, your answer goes to the script as <code>QUERY_STRING</code></td></tr>
+<tr><th>Try</th><td>something that is not a year. The script itself answers <code>Status: 400</code></td></tr>
+</table>
+
+</details>
+</main>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+</body>
+</html>
