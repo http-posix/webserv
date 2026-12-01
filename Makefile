@@ -180,10 +180,29 @@ test_clean:
 	@echo "Tests obj & binary cleaned up."
 
 # =========================================================================== #
+#                             INTEGRATION TESTS                               #
+# =========================================================================== #
+
+# Runs the real ./webserv against tests/integration/configs/itest.conf.
+# make itest                -> fast suite
+# make itest SLOW=1         -> + slow cases, e.g. CGI timeout (CI)
+# make itest K=cgi          -> only CGI tests (area label or part of function name)
+# make itest K=post SLOW=1  -> both
+ITEST_ARGS := $(if $(K),-k $(K)) $(if $(SLOW),--slow)
+
+itest: $(NAME)
+	@python3 tests/integration/run.py $(ITEST_ARGS)
+
+# Regenerates the manual commands list in tests/integration/README.md
+# from the tests' docstrings. Run it after adding or changing a test.
+itest-docs:
+	@python3 tests/integration/run.py --update-readme
+
+# =========================================================================== #
 #                                  PHONY / DEPS                               #
 # =========================================================================== #
 
-.PHONY: all clean fclean re test test_clean demo
+.PHONY: all clean fclean re test test_clean demo itest itest-docs
 
 -include $(DEPS)
 -include $(addsuffix .d, $(TEST_BINS)) $(addsuffix .d, $(DEMO_BINS))
