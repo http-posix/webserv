@@ -16,8 +16,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check integration tests README is up to date
+        run: python3 tests/integration/run.py --check-readme
+
       - name: Build with make
         run: make
 
       - name: Run tests
         run: make test
+
+      - name: Run integration tests
+        run: make itest SLOW=1
