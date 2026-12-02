@@ -279,7 +279,6 @@ std::string CreateNewFilename(std::string dir)
 	}
 	// while file exists; increment identifier.
 	LOG_DEBUG("New Filename created as " + result);
-	LOG_DEBUG("New Filename created as " + result);
 	return (result);
 }
 
