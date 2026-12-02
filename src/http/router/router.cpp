@@ -210,6 +210,8 @@ void HttpRouter::HandleLocationIndex()
 
 void HttpRouter::HandleLocationCgi()
 {
+	if (!IsCgi(rerouted_filepath_))
+		return ;
 	std::filesystem::path path = rerouted_filepath_;
 	LOG_DEBUG("Trying to check: " + rerouted_filepath_, log_ctx_);
 	if (!std::filesystem::exists(path))
@@ -222,8 +224,6 @@ void HttpRouter::HandleLocationCgi()
 		LOG_DEBUG("CGI File is really a directory", log_ctx_);
 		throw(HttpStatusException(Forbidden));
 	}
-	if (!IsCgi(rerouted_filepath_))
-		return ;
 	cgi_ = true;
 	cgi_req_.script_filename = rerouted_filepath_;
 	cgi_req_.script_name = req_.path_;

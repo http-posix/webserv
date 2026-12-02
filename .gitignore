@@ -67,3 +67,8 @@ test/.DS_Store
 
 # temporary files
 adr/200-config-cgi.md
+
+# integration tests output
+tests/integration/tmp_upload/
+tests/integration/webserv.log
+tests/integration/www/generated/
