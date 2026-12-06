@@ -243,11 +243,14 @@ void HttpResponse::HandleErrorPage(int status_code)
 
 void HttpResponse::HandleGet(const RoutedRequest& req)
 {
-	if (req.autoindex == true)
+	if (req.autoindex == true) {
 		HandleAutoIndex(req.uri);
-	else
+		headers_["Content-Type"] = "text/html";
+	}
+	else {
 		body_ = ReadFile(req.uri);
-	headers_["Content-Type"] = DetermineContentType(req.uri);
+		headers_["Content-Type"] = DetermineContentType(req.uri);
+	}
 	LOG_DEBUG("GET Request for file: " + req.uri, log_ctx_);
 }
 
