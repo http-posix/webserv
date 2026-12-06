@@ -153,6 +153,40 @@ curl -s -o /tmp/big.out http://127.0.0.1:18080/generated/big.bin
 cmp /tmp/big.out tests/integration/www/generated/big.bin && echo SAME
 ```
 
+#### [POST] upload saves exact bytes
+
+```bash
+head -c 2048 /dev/urandom > /tmp/rt.bin
+curl -i -X POST -H 'Content-Disposition: attachment; filename="roundtrip.bin"' --data-binary @/tmp/rt.bin http://127.0.0.1:18080/upload
+cmp /tmp/rt.bin tests/integration/tmp_upload/roundtrip.bin && echo SAME
+```
+
+#### [POST] upload without filename creates a file
+
+```bash
+curl -i -X POST --data-binary "no filename given" http://127.0.0.1:18080/upload
+ls tests/integration/tmp_upload       # one new file
+```
+
+#### [POST] POST outside upload location is refused
+
+```bash
+curl -i -X POST -d x http://127.0.0.1:18080/index.html     # 403 / 405
+```
+
+#### [POST] body over limit → 413
+
+```bash
+head -c 100001 /dev/zero | curl -i -X POST --data-binary @- http://127.0.0.1:18080/upload
+```
+
+#### [POST] filename with ../ is refused
+
+```bash
+curl -i -X POST -H 'Content-Disposition: attachment; filename="../evil.txt"' --data-binary evil http://127.0.0.1:18080/upload
+ls tests/integration/evil.txt         # must not exist
+```
+
 #### [DELETE] removes file
 
 ```bash
