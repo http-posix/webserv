@@ -11,10 +11,19 @@ server
 	}
 	location /upload
 	{
-		methods POST DELETE;
+		methods POST;
 		upload_enable on;
 		upload_store temp/;
-		root temp;
+	}
+	location /delete
+	{
+		methods DELETE;
+		root temp/;
+	}
+	location /autoindex
+	{
+		methods GET;
+		autoindex on;
 	}
 }
 server
