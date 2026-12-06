@@ -13,12 +13,12 @@ server
 	{
 		methods POST;
 		upload_enable on;
-		upload_store temp/;
+		upload_store www/temp/;
 	}
 	location /delete
 	{
 		methods DELETE;
-		root temp/;
+		root www/temp/;
 	}
 	location /autoindex
 	{
