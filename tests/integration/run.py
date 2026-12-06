@@ -228,7 +228,7 @@ def big_file():
 
 # ---- POST upload ---- #
 
-#@test("POST", "upload saves exact bytes")
+@test("POST", "upload saves exact bytes")
 def post_upload_creates_file_with_same_bytes():
     r"""
     head -c 2048 /dev/urandom > /tmp/rt.bin
@@ -244,7 +244,7 @@ def post_upload_creates_file_with_same_bytes():
     check(saved.read_bytes() == payload, "uploaded file differs from what was sent")
 
 
-# @test("POST", "upload without filename creates a file")
+@test("POST", "upload without filename creates a file")
 def post_upload_without_filename_still_creates_a_file():
     r"""
     curl -i -X POST --data-binary "no filename given" http://127.0.0.1:18080/upload
@@ -257,21 +257,21 @@ def post_upload_without_filename_still_creates_a_file():
     check(len(new) == 1, f"expected 1 new file in upload dir, found {len(new)}")
 
 
-#@test("POST", "POST outside upload location is refused")
+@test("POST", "POST outside upload location is refused")
 def post_where_upload_is_not_allowed():
     r"""curl -i -X POST -d x http://127.0.0.1:18080/index.html     # 403 / 405"""
     status, _, _ = request("POST", "/index.html", body=b"x")
     check_status(status, (403, 405))
 
 
-#@test("POST", "body over limit → 413")
+@test("POST", "body over limit → 413")
 def post_body_over_limit_is_413():
     r"""head -c 100001 /dev/zero | curl -i -X POST --data-binary @- http://127.0.0.1:18080/upload"""
     status, _, _ = request("POST", "/upload", body=b"a" * (MAX_BODY + 1))
     check_status(status, 413)
 
 
-#@test("POST", "filename with ../ is refused")
+@test("POST", "filename with ../ is refused")
 def post_upload_rejects_dotdot_filename():
     r"""
     curl -i -X POST -H 'Content-Disposition: attachment; filename="../evil.txt"' --data-binary evil http://127.0.0.1:18080/upload
