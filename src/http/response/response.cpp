@@ -306,10 +306,12 @@ std::string ExtractFromContentDisposition(std::string str)
 			break;
 		end++;
 	}
+	// Plus and Minus to skip the quotation marks
 	if (quote != 0)
-		result = str.substr(pos + 1, end - pos + 1);
+		result = str.substr(pos + 1, end - pos - 1);
 	else 
 		result = str.substr(pos, end - pos);
+	LOG_DEBUG("Extracted filename from Content Disposition as: " + result);
 	return (result);
 }
 
