@@ -25,12 +25,16 @@ server
 		methods GET;
 		autoindex on;
 	}
+	location /cgi-bin
+	{
+		
+	}
 }
 server
 {
-	hostname 127.1.0.1;
+	hostname 127.0.0.1;
 	root www;
-	listen 8080;
+	listen 8081;
 	error_page 404 error_pages/404. html;
 	location /google
 	{
@@ -48,6 +52,7 @@ server
 		methods GET POST;
 		cgi .zxc /usr/zxc;
 		cgi .py /usr/bin/python3;
+		cgi .sh /bin/sh;
 	}
 }
 
