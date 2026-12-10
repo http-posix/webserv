@@ -13,6 +13,7 @@ struct ConfigToken
 		EndOfFile
 	} type;
 	std::string value;
+	bool preceded_by_newline = false;
 };
 
 class ConfigTokenizer
