@@ -157,6 +157,7 @@ void HttpResponse::SetStatus(int status_code)
 		case (InternalServerError) : status_text_ = "Internal Server Error"; break ;
 		case (BadGateway) : status_text_ = "Bad Gateway"; break ;
 		case (GatewayTimeout) : status_text_ = "Gateway Timeout"; break ;
+		case (NoContentLength) : status_text_ = "No Content Length"; break ;
 		default :
 			{
 				LOG_WARN("Error code: \'" + std::to_string(status_code) + "\' has not been implemented (yet)!", log_ctx_);
@@ -192,6 +193,9 @@ void HttpResponse::HardcodeErrorPage()
 			break ;
 		case (UnsupportedMediaType) :
 			description = "The requested file has an extension that we do not support. (fe. .java)";
+			break ;
+		case (NoContentLength) :
+			description = "Your request has no content-length, so we don't know when to stop reading!";
 			break ;
 		default :
 			description = "Something went wrong. But we don't know what.";

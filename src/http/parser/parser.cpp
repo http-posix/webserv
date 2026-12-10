@@ -344,6 +344,13 @@ int HttpParser::ParseHeaders()
 		chunk_state_ = ChunkSize;
 		chunk_size_ = 0;
 	}
+	else 
+	{
+		LOG_DEBUG("No Content Length and no Chunked found in request", log_ctx_);
+		external_state_ = NoContentLengthNoChunked;
+		state_ = Error;
+		return (-1);
+	}
 	state_ = Body;
 	return (0);
 }
