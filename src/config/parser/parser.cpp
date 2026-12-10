@@ -199,6 +199,10 @@ void	ConfigParser::createServerConfig()
 				if (pos_.type != ConfigToken::Identifier)
 					THROW(ConfigException, "Expected ';' after 'client_max_body_size'.");
 				result = applyUnit(result, pos_.value);
+				LOG_DEBUG("Client: " + std::to_string(result));
+				// big number is 10 gb
+				if (result > 10737418240)
+					THROW(ConfigException, "+10GB Client Max Body Size too big for standard uploading");
 				pos_ = tokenizer_.next();
 			}
 			expect(";");
