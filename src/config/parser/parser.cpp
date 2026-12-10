@@ -336,7 +336,9 @@ void ConfigParser::createLocationConfig(LocationConfig& location)
 		}
 		else if (pos_.value == "upload_store")
 		{
-			location.upload_location = join(collectUntil(";"));
+			std::string loc = join(collectUntil(";"));
+			loc.erase(0, loc.find_first_not_of('/'));
+			location.upload_location = loc;
 			if (location.upload_location.empty())
 				THROW(ConfigException, "Empty 'upload_store' directive in location '" + location.uri_path + "'.");
 		}
