@@ -22,8 +22,12 @@ std::string	HttpResponse::ReadFile(std::string filename)
 
 	if (!inputFile.is_open())
 	{
-		LOG_WARN("Couldn't find file: " + filename, log_ctx_);
-		throw (HttpResponseException(FileNotFound));
+		if (!std::filesystem::exists(filename))
+		{
+			LOG_WARN("Couldn't find file: " + filename, log_ctx_);
+			throw (HttpResponseException(FileNotFound));
+		}
+		throw (HttpResponseException(Forbidden));
 	}
 	buffer << inputFile.rdbuf();
 	inputFile.close();
