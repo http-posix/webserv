@@ -254,6 +254,11 @@ void	ConfigParser::createServerConfig()
 		LOG_WARN("No root defined for server block; using `www` as default.");
 		server_config.root = "www";
 	}
+	if (server_config.client_max_body_size == 0)
+	{
+		server_config.client_max_body_size = 1073741824;
+		LOG_WARN("No Client Max Body Size set, using 1 gb as default.");
+	}
 	if (server_config.index.empty())
 	{
 		LOG_WARN("No index set for a server block. Using 'index.html' as default");
