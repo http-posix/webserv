@@ -295,6 +295,7 @@ int HttpParser::ParseHeaders()
 	}
 	// Use a constant iterator from the map namespace to find transfer-encoding and set content-length
 	std::map<std::string, std::string>::const_iterator it;
+	bool has_content_length = false;
 	// The .find() call will fall to .end() if no entry has been found.
 	// Somewhat similar to std::string::npos
 	it = headers_.find("transfer-encoding");
@@ -320,6 +321,7 @@ int HttpParser::ParseHeaders()
 	it = headers_.find("content-length");
 	if (it != headers_.end())
 	{
+		has_content_length = true;
 		// A request with both headers is ambiguous. RFC says Transfer-Encoding
 		// wins, but rejecting it is simpler and keeps the parser strict.
 		if (chunked_)
