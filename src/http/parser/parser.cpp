@@ -276,6 +276,7 @@ int HttpParser::ParseHeaders()
 	}
 	// Use a constant iterator from the map namespace to find transfer-encoding and set content-length
 	std::map<std::string, std::string>::const_iterator it;
+	bool has_content_length = false;
 	// The .find() call will fall to .end() if no entry has been found.
 	// Somewhat similar to std::string::npos
 	it = headers_.find("transfer-encoding");
@@ -301,6 +302,7 @@ int HttpParser::ParseHeaders()
 	it = headers_.find("content-length");
 	if (it != headers_.end())
 	{
+		has_content_length = true;
 		// A request with both headers is ambiguous. RFC says Transfer-Encoding
 		// wins, but rejecting it is simpler and keeps the parser strict.
 		if (chunked_)
@@ -344,12 +346,21 @@ int HttpParser::ParseHeaders()
 		chunk_state_ = ChunkSize;
 		chunk_size_ = 0;
 	}
-	else 
+	else if (!has_content_length)
 	{
-		LOG_DEBUG("No Content Length and no Chunked found in request", log_ctx_);
-		external_state_ = NoContentLengthNoChunked;
-		state_ = Error;
-		return (-1);
+		if (method_ == Post)
+		{
+			LOG_DEBUG("No Content Length and no Chunked found in request", log_ctx_);
+			external_state_ = NoContentLengthNoChunked;
+			state_ = Error;
+			return (-1);
+		}
+		// Methods without a body (GET, DELETE) do not need Content-Length.
+		body_.clear();
+		body_expected_len_ = 0;
+		external_state_ = Complete;
+		state_ = Done;
+		return (0);
 	}
 	state_ = Body;
 	return (0);
