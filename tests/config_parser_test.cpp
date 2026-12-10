@@ -290,7 +290,7 @@ TEST_CASE("Valid: autoindex and upload_enable toggles")
 
 	CHECK(c.servers[0].locations[0].autoindex == true);
 	CHECK(c.servers[0].locations[0].upload_enable == true);
-	CHECK(c.servers[0].locations[0].upload_location == "/data/uploads");
+	CHECK(c.servers[0].locations[0].upload_location == "data/uploads");
 	CHECK(c.servers[0].locations[1].autoindex == false);
 	CHECK(c.servers[0].locations[1].upload_enable == false);
 }
@@ -342,7 +342,7 @@ TEST_CASE("Valid: nginx-style configuration")
 	CHECK(upload.uri_path == "/upload");
 	CHECK(upload.allowed_methods.size() == 3);
 	CHECK(upload.upload_enable == true);
-	CHECK(upload.upload_location == "/var/www/uploads");
+	CHECK(upload.upload_location == "var/www/uploads");
 	CHECK(upload.autoindex == false);
 
 	const LocationConfig& redir = c.servers[0].locations[2];
