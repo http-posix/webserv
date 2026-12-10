@@ -167,6 +167,7 @@ void HttpResponse::SetStatus(int status_code)
 		case (InternalServerError) : status_text_ = "Internal Server Error"; break ;
 		case (BadGateway) : status_text_ = "Bad Gateway"; break ;
 		case (GatewayTimeout) : status_text_ = "Gateway Timeout"; break ;
+		case (NoContentLength) : status_text_ = "No Content Length"; break ;
 		case (RequestHeaderFieldsTooLarge) : status_text_ = "Request Header Fields Too Large"; break ;
 
 		default :
@@ -204,6 +205,9 @@ void HttpResponse::HardcodeErrorPage()
 			break ;
 		case (UnsupportedMediaType) :
 			description = "The requested file has an extension that we do not support. (fe. .java)";
+			break ;
+		case (NoContentLength) :
+			description = "Your request has no content-length, so we don't know when to stop reading!";
 			break ;
 		case (RequestHeaderFieldsTooLarge) :
 			description = "The request headers are larger than the server allows.";
