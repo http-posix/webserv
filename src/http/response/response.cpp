@@ -125,10 +125,11 @@ std::string	HttpResponse::Serialize() const
 
 	for (const auto& [name, value] : headers_)
 		result += name + ": " + value + "\r\n";
+	for (const std::string& cookie : cookies_)
+		result += "Set-Cookie: " + cookie + "\r\n";
 	result += "Content-Length: " + std::to_string(body_.size()) + "\r\n";
 	result += "Connection: close\r\n";
 	result += "\r\n" + body_;
-
 	return (result);
 }
 
@@ -520,6 +521,10 @@ bool	HttpResponse::AddCgiHeader(const std::string& line){
 	std::string	value = http::TrimOWS(line.substr(colon + 1));
 
 	std::string	lower_name = http::ToLower(name);
+	if (lower_name == "set-cookie"){
+		cookies_.push_back(value);
+		return true;
+	}
 	if (lower_name == "content-length")
 		return true;// Serialize() adds its own
 	if (lower_name != "status"){
@@ -556,4 +561,8 @@ bool	HttpResponse::BuildCgiResponse(const std::string& cgi_output){
 	}
 	body_ = cgi_output.substr(pos);
 	return true;
+}
+
+void	HttpResponse::AddCookie(const std::string& value){
+	cookies_.push_back(value);
 }

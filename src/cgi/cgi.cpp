@@ -40,9 +40,10 @@ namespace {
 Cgi::Cgi(const ConnInfo& info,
 		const HttpRequest& req,
 		const CgiRequest& cgi_info,
-		const LogContext& log_ctx):
+		const LogContext& log_ctx,
+		const SessionInfo& session_info):
 	log_ctx_(log_ctx),
-	cgi_env_(info, req, cgi_info),
+	cgi_env_(info, req, cgi_info, session_info),
 	interpreter_(cgi_info.interpreter),
 	has_body_(!req.body_.empty())
 {

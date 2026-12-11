@@ -23,7 +23,8 @@
 /* ========================================================================== */
 
 Connection::Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
-						const std::string& srv_id, const ServerConfig& server_config) : 
+						const std::string& srv_id, const ServerConfig& server_config,
+						SessionManager& session_manager) : 
 		conn_id_(conn_id),
 		socket_(std::move(socket)),
 		conn_info_(conn_info),
@@ -32,7 +33,8 @@ Connection::Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
 		accepted_at_(Clock::now()),
 		last_activity_(accepted_at_),
 		state_(StateReading{}),
-		http_parser_(server_config.client_max_body_size, LogCtx())
+		http_parser_(server_config.client_max_body_size, LogCtx()),
+		session_manager_(&session_manager)
 { }
 
 /* ========================================================================== */
@@ -99,46 +101,56 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 }
 
 InstructionList	Connection::HandleCompleteRequest(){
-	HttpRequest			request = http_parser_.GetRequest();
-	HttpRouter			router(request, server_config_, LogCtx());
-	const auto			cgi_req = router.TryGetCgiRequest();
+	HttpRequest		request = http_parser_.GetRequest();
+	SessionInfo		s_info = StartSession(request.headers_);
+	HttpRouter		router(request, server_config_, LogCtx());
+	const auto		cgi_req = router.TryGetCgiRequest();
 
 	if (cgi_req != std::nullopt)
-		return HandleCgiRoute(request, *cgi_req);
-	return HandleStaticRoute(router.GetRoutedRequest());
+		return HandleCgiRoute(request, *cgi_req, s_info);
+	return HandleStaticRoute(router.GetRoutedRequest(), s_info);
 }
 
-InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request){
-	Cgi					cgi(conn_info_, request, cgi_request, LogCtx());
+InstructionList	Connection::HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request, const SessionInfo& s_info){
+	Cgi					cgi(conn_info_, request, cgi_request, LogCtx(), s_info);
 	HttpStatusCode		status_code = cgi.SpawnChild();
 
 	if (status_code != HttpStatusCode::OK)
 		return HandleErrorResponse(status_code);
-	return EnterCgiState(cgi, request);
+	return EnterCgiState(cgi, request, s_info);
 }
 
-InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request){
+InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request,const SessionInfo& s_info){
 	InstructionList		instructions{};
 
 	if (cgi.pipe_write_fd() != posix::kInvalidFd)
 		instructions.AddFd(Action::WatchCgiWrite, cgi.pipe_write_fd());
 	instructions.AddFd(Action::WatchCgiRead, cgi.pipe_read_fd());
 	[[maybe_unused]] size_t body_size = request.body_.size();
+
+	std::string	cookie;
+	if (s_info.is_new)
+		cookie = "session_id=" + s_info.id + "; Path=/";
+
 	state_ = StateCGI{posix::UniqueFd{cgi.pipe_read_fd()}, 
 						cgi.child_pid(),
 						{},
 						{Clock::now() + kCgiTimeout},
 						posix::UniqueFd{cgi.pipe_write_fd()},
 						std::move(request.body_),
-						0
+						0,
+						cookie
 					};
 	LOG_DEBUG("request parsed, body " + std::to_string(body_size) + " bytes", LogCtx());
 	return instructions;
 }
 
-InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_request){
+InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_request, const SessionInfo& session_info){
 	InstructionList	instructions{};
 	HttpResponse	response(server_config_, LogCtx());
+
+	if (session_info.is_new)
+		response.AddCookie("session_id=" + session_info.id + "; Path=/");
 
 	response.BuildResponse(routed_request);
 	instructions.AddFd(Action::WaitWritable, socket_.fd());
@@ -305,7 +317,7 @@ LogContext	Connection::LogCtx() const {
 InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	InstructionList		instructions = StopCgiIo(state_cgi);
 	const pid_t			pid = state_cgi.child_pid;
-	HttpResponse	response(server_config_, LogCtx());
+	HttpResponse		response(server_config_, LogCtx());
 
 	instructions.AddPid(Action::ReapChild, pid);
 
@@ -316,7 +328,8 @@ InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	else{
 		LOG_DEBUG("cgi output ready, pid " + std::to_string(pid), LogCtx());
 	}
-
+	if (!state_cgi.cookie.empty())
+		response.AddCookie(state_cgi.cookie);
 	state_ = StateWriting{response.Serialize(), 0};
 	last_activity_ = Clock::now();
 	return instructions;
@@ -393,4 +406,13 @@ InstructionList	Connection::HandleWriteTimeout(Clock::time_point now){
 		instructions.AddFd(Action::CloseConnection, socket_.fd());
 	}
 	return instructions;
+}
+
+SessionInfo	Connection::StartSession(const std::map<std::string, std::string>& headers){
+	std::string	cookie = "";
+	auto		it = headers.find("cookie");
+
+	if (it != headers.end())
+		cookie = it->second;
+	return session_manager_->HandleSession(cookie, Clock::now());
 }

@@ -6,6 +6,7 @@
 	- [How NGINX's Event-Driven Architecture Handles Million Concurrent Connections ?](https://engineeringatscale.substack.com/p/nginx-millions-connections-event-driven-architecture)
 	- [Nginx source analysis - state machine model](https://www.programmersought.com/article/17369073462/)
 	- [Nginx: Managing Configuration File](https://docs.nginx.com/nginx/admin-guide/basic-functionality/managing-configuration-files/)
+	- [Module ngx_http_core_module](https://nginx.org/en/docs/http/ngx_http_core_module.html)
 
 - errors
 	- [stdexcept — cplusplus](https://cplusplus.com/reference/stdexcept/)
@@ -59,6 +60,7 @@
 
 - general info
 	- [Regular Expressions](https://pubs.opengroup.org/onlinepubs/9799919799/)
+	- [Kegel: The C10K problem](https://www.kegel.com/c10k.html)
 
 - Makefile
 	- [GNU Make](https://www.gnu.org/software/make/manual/html_node/index.html)
@@ -90,10 +92,12 @@
 	- [Purdue university CS: Intro CGI](https://www.cs.purdue.edu/homes/cs290w/perlLecs/PerlIntroCGI.html)
 	- [Dev.to: What is Common Gateway Interface(CGI)](https://dev.to/nitindahiyadev/what-is-common-gateway-interfacecgi-415m)
 	- [Apache: Module mod_cgi](https://httpd.apache.org/docs/current/mod/mod_cgi.html)
+	- [Serverfault: Apache 2.2 CGI timeout configuration](https://serverfault.com/questions/277386/apache-2-2-cgi-timeout-configuration)
 
 - RFC
 	- [RFC 9112: STD 99: HTTP/1.1](https://www.rfc-editor.org/info/rfc9112/)
 	- [RFC 9110: STD 97: HTTP Semantics](https://www.rfc-editor.org/info/rfc9110/)
+	- [RFC 6265: HTTP State Management Mechanism](https://www.rfc-editor.org/info/rfc6265/)
 
 - HTTP
 	- [HTTP Request Smuggling](https://www.imperva.com/learn/application-security/http-request-smuggling/)

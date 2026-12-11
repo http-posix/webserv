@@ -219,7 +219,7 @@ void	EventLoop::AcceptConnection(int entry_fd, const Server& l){
 					std::to_string(l.server_port())
 				};
 	connections_.emplace(fd, 
-				Connection(next_conn_id_, std::move(accepted_socket), info, l.srv_id(), l.server_config()));
+				Connection(next_conn_id_, std::move(accepted_socket), info, l.srv_id(), l.server_config(), session_manager_));
 	next_conn_id_++;
 	LOG_DEBUG("accept from " + info.addr + ":" + std::to_string(ntohs(addr.sin_port)),
 				connections_.at(fd).LogCtx());

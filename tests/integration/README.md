@@ -18,7 +18,7 @@ make itest K=cgi SLOW=1   # both
 make itest-docs           # refresh the manual commands list in this README
 ```
 
-`K` matches an area label (`GET`, `POST`, `DELETE`, `CGI`, `CONFIG`, `ROBUST`)
+`K` matches an area label (`GET`, `POST`, `DELETE`, `CGI`, `COOKIE`, `CONFIG`, `ROBUST`)
 or any part of a test's function name, in any case. If nothing matches, the run stops with
 `no tests match`.
 
@@ -259,6 +259,87 @@ curl -s -o /dev/null -w "%{time_total}s\n" http://127.0.0.1:18080/     # must be
 curl -i --max-time 30 http://127.0.0.1:18080/cgi-bin/infinite.py     # 504 after ~20 s
 ```
 
+#### [COOKIE] new client gets session_id (32 hex, Path=/)
+
+```bash
+curl -i http://127.0.0.1:18080/                 # Set-Cookie: session_id=<32 hex>; Path=/
+```
+
+#### [COOKIE] returning client keeps session, no new Set-Cookie
+
+```bash
+curl -i -c jar.txt http://127.0.0.1:18080/
+curl -i -b jar.txt http://127.0.0.1:18080/          # no Set-Cookie (new TCP connection, same session)
+```
+
+#### [COOKIE] two clients get different ids
+
+```bash
+curl -i -c jar1.txt http://127.0.0.1:18080/
+curl -i -c jar2.txt http://127.0.0.1:18080/          # other session_id
+```
+
+#### [COOKIE] session_id found among other cookies and spaces
+
+```bash
+curl -i -H "Cookie: theme=dark;  session_id = <id> ; lang=uk" http://127.0.0.1:18080/   # no Set-Cookie
+```
+
+#### [COOKIE] garbage Cookie header → new session, no crash
+
+```bash
+curl -i -H 'Cookie: ;;;' http://127.0.0.1:18080/          # 200, new Set-Cookie
+curl -i -H 'Cookie: session_id' http://127.0.0.1:18080/
+curl -i -H 'Cookie: theme=dark' http://127.0.0.1:18080/
+```
+
+#### [COOKIE] forged or unknown id is ignored
+
+```bash
+curl -i -H 'Cookie: session_id=../../etc/passwd' http://127.0.0.1:18080/   # new Set-Cookie
+curl -i -H 'Cookie: session_id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' http://127.0.0.1:18080/
+```
+
+#### [COOKIE] error page: cookie only for a new client
+
+```bash
+curl -i http://127.0.0.1:18080/nope               # 404 + Set-Cookie
+curl -i -b jar.txt http://127.0.0.1:18080/nope       # 404, no Set-Cookie
+```
+
+#### [COOKIE] one session table for both server blocks
+
+```bash
+curl -i -c jar.txt http://127.0.0.1:18080/
+curl -i -b jar.txt http://127.0.0.1:18081/          # no Set-Cookie: same session on the other port
+```
+
+#### [COOKIE] least recently used session is evicted at the limit
+
+```bash
+# kMaxSessions = 1000: ~1100 clients without cookies push the oldest session out
+# manual: lower kMaxSessions to 3, then see docs in claude/cookies-test-guide.md
+```
+
+#### [COOKIE] first request on CGI gets session_id
+
+```bash
+curl -i http://127.0.0.1:18080/cgi-bin/cookies.py    # Set-Cookie: session_id=... among the headers
+```
+
+#### [COOKIE] CGI sees cookies and the same session
+
+```bash
+curl -i -c jar.txt http://127.0.0.1:18080/cgi-bin/cookies.py
+curl -i -b jar.txt http://127.0.0.1:18080/cgi-bin/cookies.py   # HTTP_COOKIE=..., SESSION_REQUEST_COUNT=2
+```
+
+#### [COOKIE] script cookies and server cookie all arrive
+
+```bash
+curl -i http://127.0.0.1:18080/cgi-bin/cookies.py    # 3 Set-Cookie lines: theme, lang, session_id
+```
+
 #### [CONFIG] server 2 without error_page: built-in 404
 
 ```bash
@@ -320,7 +401,7 @@ def get_missing_file_is_404():
 ```
 
 - `@test(area, description)` registers the test. `area` is the label in the
-  output (`GET`, `POST`, `DELETE`, `CGI`, `CONFIG`, `ROBUST`).
+  output (`GET`, `POST`, `DELETE`, `CGI`, `COOKIE`, `CONFIG`, `ROBUST`).
   Add `slow=True` for tests that take long; they run only with `SLOW=1`.
 - The docstring holds the manual equivalent. Write it as `r"""..."""` when the
   command has backslashes (`\r\n`), so Python keeps them as they are.
