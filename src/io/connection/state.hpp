@@ -5,9 +5,6 @@
 #include <sys/types.h>
 #include <variant>
 #include <string>
-#include <chrono>
-
-using Clock = std::chrono::steady_clock;
 
 struct StateReading {};
 
@@ -24,6 +21,7 @@ struct StateCGI {
 	posix::UniqueFd		pipe_write{posix::kInvalidFd};
 	std::string			body{};
 	size_t				body_offset = 0;
+	std::string			cookie{}; // "" if session is not new
 };
 
 // using here is type alias
