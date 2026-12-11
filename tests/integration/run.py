@@ -161,6 +161,40 @@ def status_of(raw_response):
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
+
+def request_cookies(path, cookie=None, port=None):
+    """
+    GET that keeps every Set-Cookie of the response: request() turns headers
+    into a dict, and a dict keeps only one of several Set-Cookie lines.
+    cookie: value for the Cookie request header, None = send no Cookie at all.
+    Returns (status, list of Set-Cookie values, body bytes).
+    """
+    conn = http.client.HTTPConnection(HOST, port or PORT, timeout=TIMEOUT)
+    try:
+        conn.request("GET", path, headers={} if cookie is None else {"Cookie": cookie})
+        resp = conn.getresponse()
+        set_cookies = [v for k, v in resp.getheaders() if k.lower() == "set-cookie"]
+        return resp.status, set_cookies, resp.read()
+    finally:
+        conn.close()
+
+
+def session_id_of(set_cookies):
+    """'session_id=<id>; Path=/' among Set-Cookie values -> '<id>', or None."""
+    for value in set_cookies:
+        name, _, rest = value.partition("=")
+        if name.strip() == "session_id":
+            return rest.split(";")[0].strip()
+    return None
+
+
+def new_session(path="/", port=None):
+    """A first-time client: returns the session id the server gave it."""
+    _, set_cookies, _ = request_cookies(path, port=port)
+    sid = session_id_of(set_cookies)
+    check(sid is not None, f"no session_id cookie for a new client: {set_cookies}")
+    return sid
+
 # --------------------------------------------------------------------------- #
 #                                  Test cases                                 #
 # --------------------------------------------------------------------------- #
@@ -409,6 +443,137 @@ def cgi_infinite_loop_times_out():
     # kCgiTimeout is 20 s in connection.hpp
     resp = raw([b"GET /cgi-bin/infinite.py HTTP/1.1\r\nHost: localhost\r\n\r\n"], timeout=30)
     check(status_of(resp) == 504, f"expected 504, got {status_of(resp)}")
+
+# ---- Cookies & sessions ---- #
+
+@test("COOKIE", "new client gets session_id (32 hex, Path=/)")
+def cookie_new_client_gets_session_id():
+    r"""curl -i http://127.0.0.1:18080/                 # Set-Cookie: session_id=<32 hex>; Path=/"""
+    status, set_cookies, _ = request_cookies("/")
+    check_status(status, 200)
+    sid = session_id_of(set_cookies)
+    check(sid is not None, f"no session_id in Set-Cookie: {set_cookies}")
+    check(len(sid) == 32 and all(c in "0123456789abcdef" for c in sid), f"bad id format: {sid!r}")
+    check(any("Path=/" in v for v in set_cookies if v.startswith("session_id=")), "no Path=/ on session_id")
+
+
+@test("COOKIE", "returning client keeps session, no new Set-Cookie")
+def cookie_returning_client_same_session():
+    r"""curl -i -c jar.txt http://127.0.0.1:18080/
+    curl -i -b jar.txt http://127.0.0.1:18080/          # no Set-Cookie (new TCP connection, same session)"""
+    sid = new_session()
+    _, set_cookies, _ = request_cookies("/", cookie=f"session_id={sid}")
+    check(session_id_of(set_cookies) is None, f"known session got a new cookie: {set_cookies}")
+
+
+@test("COOKIE", "two clients get different ids")
+def cookie_two_clients_differ():
+    r"""curl -i -c jar1.txt http://127.0.0.1:18080/
+    curl -i -c jar2.txt http://127.0.0.1:18080/          # other session_id"""
+    check(new_session() != new_session(), "two new clients got the same id")
+
+
+@test("COOKIE", "session_id found among other cookies and spaces")
+def cookie_found_among_others():
+    r"""curl -i -H "Cookie: theme=dark;  session_id = <id> ; lang=uk" http://127.0.0.1:18080/   # no Set-Cookie"""
+    sid = new_session()
+    _, set_cookies, _ = request_cookies("/", cookie=f"theme=dark;  session_id = {sid} ; lang=uk")
+    check(session_id_of(set_cookies) is None, f"id not found among other cookies: {set_cookies}")
+
+
+@test("COOKIE", "garbage Cookie header → new session, no crash")
+def cookie_garbage_header():
+    r"""curl -i -H 'Cookie: ;;;' http://127.0.0.1:18080/          # 200, new Set-Cookie
+    curl -i -H 'Cookie: session_id' http://127.0.0.1:18080/
+    curl -i -H 'Cookie: theme=dark' http://127.0.0.1:18080/"""
+    for value in ("", ";;;", "session_id", "=", " ; = ; ", "session_id=", "theme=dark",
+                  "session_id=" + "a" * 5000):
+        status, set_cookies, _ = request_cookies("/", cookie=value)
+        check_status(status, 200)
+        check(session_id_of(set_cookies) is not None, f"no new session for Cookie: {value[:40]!r}")
+
+
+@test("COOKIE", "forged or unknown id is ignored")
+def cookie_forged_id_ignored():
+    r"""curl -i -H 'Cookie: session_id=../../etc/passwd' http://127.0.0.1:18080/   # new Set-Cookie
+    curl -i -H 'Cookie: session_id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' http://127.0.0.1:18080/"""
+    for forged in ("abc", "../../etc/passwd", "A" * 32, "g" * 32, "a" * 31, "a" * 33,
+                   "a" * 32):  # last one: right format, but the server never issued it
+        _, set_cookies, _ = request_cookies("/", cookie=f"session_id={forged}")
+        sid = session_id_of(set_cookies)
+        check(sid is not None and sid != forged, f"forged id {forged[:40]!r} was accepted")
+
+
+@test("COOKIE", "error page: cookie only for a new client")
+def cookie_on_error_page():
+    r"""curl -i http://127.0.0.1:18080/nope               # 404 + Set-Cookie
+    curl -i -b jar.txt http://127.0.0.1:18080/nope       # 404, no Set-Cookie"""
+    status, set_cookies, _ = request_cookies("/does-not-exist.html")
+    check_status(status, 404)
+    sid = session_id_of(set_cookies)
+    check(sid is not None, "404 for a new client has no session_id")
+    status, set_cookies, _ = request_cookies("/does-not-exist.html", cookie=f"session_id={sid}")
+    check_status(status, 404)
+    check(session_id_of(set_cookies) is None, "404 for a known client got a new cookie")
+
+
+@test("COOKIE", "one session table for both server blocks")
+def cookie_shared_between_servers():
+    r"""curl -i -c jar.txt http://127.0.0.1:18080/
+    curl -i -b jar.txt http://127.0.0.1:18081/          # no Set-Cookie: same session on the other port"""
+    sid = new_session(port=PORT)
+    _, set_cookies, _ = request_cookies("/", cookie=f"session_id={sid}", port=PORT_2)
+    check(session_id_of(set_cookies) is None, "server 2 does not know the session of server 1")
+
+
+@test("COOKIE", "least recently used session is evicted at the limit")
+def cookie_lru_eviction():
+    r"""# kMaxSessions = 1000: ~1100 clients without cookies push the oldest session out
+    # manual: lower kMaxSessions to 3, then see docs in claude/cookies-test-guide.md"""
+    old = new_session()      # A: never used again -> must be evicted
+    kept = new_session()     # B: used again in the middle -> must survive
+    for _ in range(500):
+        request_cookies("/")
+    _, set_cookies, _ = request_cookies("/", cookie=f"session_id={kept}")
+    check(session_id_of(set_cookies) is None, "B lost its session before the limit")
+    for _ in range(600):     # A is now behind 1101 newer sessions, B behind 600
+        request_cookies("/")
+    _, set_cookies, _ = request_cookies("/", cookie=f"session_id={kept}")
+    check(session_id_of(set_cookies) is None, "recently used session was evicted")
+    _, set_cookies, _ = request_cookies("/", cookie=f"session_id={old}")
+    check(session_id_of(set_cookies) is not None, "oldest session was not evicted at the limit")
+
+
+@test("COOKIE", "first request on CGI gets session_id")
+def cookie_cgi_first_request():
+    r"""curl -i http://127.0.0.1:18080/cgi-bin/cookies.py    # Set-Cookie: session_id=... among the headers"""
+    status, set_cookies, body = request_cookies("/cgi-bin/cookies.py")
+    check_status(status, 200)
+    sid = session_id_of(set_cookies)
+    check(sid is not None, f"CGI response has no session_id: {set_cookies}")
+    check(f"SESSION_ID={sid}".encode() in body, "script did not get SESSION_ID")
+    check(b"SESSION_REQUEST_COUNT=1" in body, "first request count is not 1")
+
+
+@test("COOKIE", "CGI sees cookies and the same session")
+def cookie_cgi_sees_session():
+    r"""curl -i -c jar.txt http://127.0.0.1:18080/cgi-bin/cookies.py
+    curl -i -b jar.txt http://127.0.0.1:18080/cgi-bin/cookies.py   # HTTP_COOKIE=..., SESSION_REQUEST_COUNT=2"""
+    sid = new_session("/cgi-bin/cookies.py")
+    _, set_cookies, body = request_cookies("/cgi-bin/cookies.py", cookie=f"session_id={sid}; theme=dark")
+    check(session_id_of(set_cookies) is None, "known session got a new cookie on CGI")
+    check(f"HTTP_COOKIE=session_id={sid}; theme=dark".encode() in body, f"HTTP_COOKIE not passed: {body!r}")
+    check(f"SESSION_ID={sid}".encode() in body, "SESSION_ID differs")
+    check(b"SESSION_REQUEST_COUNT=2" in body, f"request count is not 2: {body!r}")
+
+
+@test("COOKIE", "script cookies and server cookie all arrive")
+def cookie_cgi_several_set_cookie():
+    r"""curl -i http://127.0.0.1:18080/cgi-bin/cookies.py    # 3 Set-Cookie lines: theme, lang, session_id"""
+    _, set_cookies, _ = request_cookies("/cgi-bin/cookies.py")
+    names = sorted(v.split("=")[0] for v in set_cookies)
+    check(names == ["lang", "session_id", "theme"], f"expected theme, lang and session_id, got {set_cookies}")
+
 
 # ---- Config ---- #
 
