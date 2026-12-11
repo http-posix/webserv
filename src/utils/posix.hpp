@@ -2,6 +2,9 @@
 
 #include <sys/types.h>
 #include <string>
+#include <chrono>
+
+using Clock = std::chrono::steady_clock;
 
 namespace posix {
 	inline constexpr int	kInvalidFd = -1;
