@@ -28,6 +28,7 @@ RFC -> "must if"
 #include "http/response/response.hpp"
 #include "config/parser/parser.hpp"
 #include "io/connection/info.hpp"
+#include "http/session/manager.hpp"
 
 #include <map>
 #include <string>
@@ -42,7 +43,8 @@ RFC -> "must if"
  */
 struct CgiEnv {
 	CgiEnv() = delete;
-	CgiEnv(const ConnInfo& info, const HttpRequest& req, const CgiRequest& cgi_info);
+	CgiEnv(const ConnInfo& info, const HttpRequest& req,
+			const CgiRequest& cgi_info, const SessionInfo& session_info);
 	~CgiEnv() = default;
 
 	// copy
