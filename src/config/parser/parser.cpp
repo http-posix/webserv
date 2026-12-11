@@ -261,8 +261,8 @@ void	ConfigParser::createServerConfig()
 	}
 	if (server_config.client_max_body_size == 0)
 	{
-		server_config.client_max_body_size = 1073741824;
-		LOG_WARN("No Client Max Body Size set, using 1 gb as default.");
+		server_config.client_max_body_size = 1024 * 1024;
+		LOG_WARN("No Client Max Body Size set, using 1 mb as default.");
 	}
 	if (server_config.index.empty())
 	{
