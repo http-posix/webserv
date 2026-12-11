@@ -46,7 +46,8 @@ namespace {
 /* ========================================================================== */
 CgiEnv::CgiEnv(const ConnInfo& info,
 		const HttpRequest& req,
-		const CgiRequest& cgi_info)
+		const CgiRequest& cgi_info,
+		const SessionInfo& session_info)
 {
 	AddToEnv("GATEWAY_INTERFACE", kGatewayInterface);
 
@@ -59,13 +60,16 @@ CgiEnv::CgiEnv(const ConnInfo& info,
 	AddToEnv("SERVER_PROTOCOL", req.version_);
 	AddToEnv("SERVER_SOFTWARE", kServerSoftware);
 
-
 	AddToEnv("REMOTE_HOST", info.addr);
 
 	if (!req.body_.empty())
 		AddToEnv("CONTENT_LENGTH", std::to_string(req.body_.size()));
 
 	AddHttpHeaders(req.headers_);
+
+	AddToEnv("SESSION_ID", session_info.id);
+	AddToEnv("SESSION_REQUEST_COUNT", std::to_string(session_info.request_count));
+	AddToEnv("SESSION_CREATED", session_info.created);
 
 	// waiting while it will be added into src/http/request.hpp
 	// if (!cgi_info.path_info.empty())

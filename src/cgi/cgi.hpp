@@ -4,6 +4,7 @@
 #include "http/http_status_code.hpp"
 #include "utils/posix.hpp"
 #include "utils/logger/logger.hpp"
+#include "http/session/manager.hpp"
 
 #include <string>
 #include <sys/types.h>
@@ -25,7 +26,8 @@
 class Cgi{
 	public:
 		Cgi() = delete;
-		Cgi(const ConnInfo& info, const HttpRequest& req, const CgiRequest& cgi_info, const LogContext& log_ctx);
+		Cgi(const ConnInfo& info, const HttpRequest& req, const CgiRequest& cgi_info,
+				const LogContext& log_ctx, const SessionInfo& session_info);
 		~Cgi() = default;
 
 		// Copy
