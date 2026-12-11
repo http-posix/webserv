@@ -168,6 +168,7 @@ void HttpResponse::SetStatus(int status_code)
 		case (BadGateway) : status_text_ = "Bad Gateway"; break ;
 		case (GatewayTimeout) : status_text_ = "Gateway Timeout"; break ;
 		case (NoContentLength) : status_text_ = "No Content Length"; break ;
+		case (VersionNotSupported) : status_text_ = "HTTP Version Not Supported"; break ;
 		case (RequestHeaderFieldsTooLarge) : status_text_ = "Request Header Fields Too Large"; break ;
 
 		default :
@@ -208,6 +209,9 @@ void HttpResponse::HardcodeErrorPage()
 			break ;
 		case (NoContentLength) :
 			description = "Your request has no content-length, so we don't know when to stop reading!";
+			break ;
+		case (VersionNotSupported) :
+			description = "The HTTP Version you have in your request is not supported.";
 			break ;
 		case (RequestHeaderFieldsTooLarge) :
 			description = "The request headers are larger than the server allows.";

@@ -12,6 +12,7 @@ enum HttpParserState
 	InvalidRequest,
 	ContentLengthTooLarge,
 	NoContentLengthNoChunked,
+	InvalidVersion,
 	HeaderTooLarge
 };
 
