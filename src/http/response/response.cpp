@@ -158,6 +158,7 @@ void HttpResponse::SetStatus(int status_code)
 		case (BadGateway) : status_text_ = "Bad Gateway"; break ;
 		case (GatewayTimeout) : status_text_ = "Gateway Timeout"; break ;
 		case (NoContentLength) : status_text_ = "No Content Length"; break ;
+		case (VersionNotSupported) : status_text_ = "HTTP Version Not Supported"; break ;
 		default :
 			{
 				LOG_WARN("Error code: \'" + std::to_string(status_code) + "\' has not been implemented (yet)!", log_ctx_);
@@ -196,6 +197,9 @@ void HttpResponse::HardcodeErrorPage()
 			break ;
 		case (NoContentLength) :
 			description = "Your request has no content-length, so we don't know when to stop reading!";
+			break ;
+		case (VersionNotSupported) :
+			description = "The HTTP Version you have in your request is not supported.";
 			break ;
 		default :
 			description = "Something went wrong. But we don't know what.";

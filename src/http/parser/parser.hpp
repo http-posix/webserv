@@ -11,7 +11,8 @@ enum HttpParserState
 	Complete,
 	InvalidRequest,
 	ContentLengthTooLarge,
-	NoContentLengthNoChunked
+	NoContentLengthNoChunked,
+	InvalidVersion
 };
 
 class HttpParser

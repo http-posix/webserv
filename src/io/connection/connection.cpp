@@ -97,6 +97,9 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 		case HttpParserState::NoContentLengthNoChunked:
 			instructions = HandleErrorResponse(NoContentLength);
 			break;
+		case HttpParserState::InvalidVersion:
+			instructions = HandleErrorResponse(VersionNotSupported);
+			break;
 	}
 	return instructions;
 }

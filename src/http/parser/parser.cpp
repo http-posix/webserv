@@ -560,7 +560,7 @@ int HttpParser::ParseRequestLine()
 	{
 		LOG_DEBUG("(Invalid Request): Version not Supported (" + temp + ")", log_ctx_);
 		state_ = Error;
-		external_state_ = InvalidRequest; //TODO: Should really be 505
+		external_state_ = InvalidVersion; 
 		return (-1);	
 	}
 	
