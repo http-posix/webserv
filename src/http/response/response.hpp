@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <map>
+#include <vector>
 
 #include "config/structures.hpp"
 #include "http/request.hpp"
@@ -19,6 +20,8 @@ class HttpResponse
 		std::string status_text_;
 		std::map<std::string, std::string>	headers_;
 		std::string	body_;
+
+		std::vector<std::string>	cookies_;
 
 		std::string ReadFile(std::string filename);
 		void UploadFile(std::string filename, std::string body);
@@ -52,4 +55,5 @@ class HttpResponse
 		// Serializes the response into a raw HTTP/1.1 wire format string
 		std::string	Serialize() const;
 		bool BuildCgiResponse(const std::string& cgi_output);
+		void AddCookie(const std::string& value);
 };
