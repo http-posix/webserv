@@ -10,6 +10,7 @@
 #include "http/http_status_code.hpp"
 #include "cgi/cgi.hpp"
 #include "utils/logger/logger.hpp"
+#include "http/session/manager.hpp"
 
 #include <sys/types.h>
 #include <chrono>
@@ -32,7 +33,8 @@ class Connection{
 	public:
 		Connection() = delete;
 		Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
-					const std::string& srv_id, const ServerConfig& server_config);
+					const std::string& srv_id, const ServerConfig& server_config,
+					SessionManager& session_manager);
 		~Connection() = default;
 
 		// copy
@@ -73,22 +75,23 @@ class Connection{
 
 		ConnectionState		state_ = StateReading{};
 		HttpParser			http_parser_; // Not in StateReadable to keep buffer with 2 dif requests
+		SessionManager*		session_manager_;
 
 		// methods
 		InstructionList	ProcessCgiOutput(StateCGI& cgi);
-		InstructionList	HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request);
-		InstructionList	EnterCgiState(Cgi& cgi, HttpRequest& request);
-		InstructionList	HandleStaticRoute(const RoutedRequest& routed_request);
+		InstructionList	HandleCgiRoute(HttpRequest& request, const CgiRequest& cgi_request, const SessionInfo& session_info);
+		InstructionList	EnterCgiState(Cgi& cgi, HttpRequest& request, const SessionInfo& session_info);
+		InstructionList	HandleStaticRoute(const RoutedRequest& routed_request, const SessionInfo& session_info);
 		InstructionList	StopCgiIo(StateCGI& state_cgi);
 		InstructionList	DiscardWhileCgi(ssize_t recv_bytes);
 		InstructionList	AbortCgi(StateCGI& state_cgi, HttpStatusCode code);
-		InstructionList CloseCgiWriteFd(StateCGI& state_cgi);
+		InstructionList	CloseCgiWriteFd(StateCGI& state_cgi);
 		InstructionList	HandleReadTimeout(Clock::time_point now);
 		InstructionList	HandleWriteTimeout(Clock::time_point now);
 		InstructionList	HandleCgiDeadline(Clock::time_point now);
-		InstructionList ProcessReceivedBytes(const char* buf, size_t length);
+		InstructionList	ProcessReceivedBytes(const char* buf, size_t length);
 		InstructionList	HandleCompleteRequest();
-		InstructionList HandleErrorResponse(int status_code);
-
+		InstructionList	HandleErrorResponse(int status_code);
+		SessionInfo		StartSession(const std::map<std::string, std::string>& headers);
 		//bool				keep_alive_ ;
 	};

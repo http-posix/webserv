@@ -5,6 +5,7 @@
 #include "io/connection/connection.hpp"
 #include "io/event_loop/child_reaper.hpp"
 #include "utils/posix.hpp"
+#include "http/session/manager.hpp"
 
 #include <cstddef>
 #include <unordered_map>
@@ -35,6 +36,7 @@ class EventLoop{
 		static constexpr int				kPollTimeoutMs = 1000; // additional timeout needed for (60-75 sec in NGINX – we need ms(!))
 		PollManager							pm_;
 		ChildReaper							reaper_;
+		SessionManager						session_manager_;
 		std::unordered_map<int, Connection>	connections_;
 		std::unordered_map<int, int>		cgi_owners_;
 
