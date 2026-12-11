@@ -22,7 +22,6 @@ ConfigParser::ConfigParser(const std::string& filename) : tokenizer_("")
 {
 	if (readFile(filename) != 0)
 	{
-		std::cerr << "Failed to open configuration file: " + filename << std::endl;
 		THROW(ConfigException, "Failed to open configuration file: " + filename);
 	}
 }
@@ -73,6 +72,11 @@ std::vector<std::string> ConfigParser::collectUntil(const std::string& stop)
 	{
 		if (pos_.type == ConfigToken::EndOfFile)
 			THROW(ConfigException, "Unexpected end of file, expected '" + stop + "'.");
+		// Special rule when collecting untill semi-colon;
+		// In this scenario, if a '\n' comes before the semi-colon,
+		// throw an error.
+		// (this rule is here because, the tokenizer naturally 
+		// swallows newlines to skip empty lines)
 		if (stop == ";" && pos_.preceded_by_newline)
 			THROW(ConfigException, "Unexpected End of Line, expected '" + stop + "'");
 		values.push_back(pos_.value);
@@ -244,6 +248,7 @@ void	ConfigParser::createServerConfig()
 			THROW(ConfigException, "Unexpected token '" + pos_.value + "' in 'server' block.");
 		}
 	}
+	// F I N A L C H E C K S:
 	// Check if server block has necessary information to function.
 	if (server_config.hostname.empty())
 		THROW(ConfigException, "Server block requires a hostname! (hostname <ipv4>;)");
