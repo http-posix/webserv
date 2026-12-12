@@ -68,8 +68,8 @@ CgiEnv::CgiEnv(const ConnInfo& info,
 	AddHttpHeaders(req.headers_);
 
 	// waiting while it will be added into src/http/request.hpp
-	// if (!cgi_info.path_info.empty())
-	// 	AddToEnv("PATH_INFO", cgi_info.path_info);
+	if (!cgi_info.path_info.empty())
+		AddToEnv("PATH_INFO", cgi_info.path_info);
 	BuildEnvp();
 }
 

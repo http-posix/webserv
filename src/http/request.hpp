@@ -16,6 +16,7 @@ struct CgiRequest
 	std::string interpreter;	// e.g. /usr/bin/python3
 	std::string script_filename;// unresolved filesystem path of the script
 	std::string script_name;	// URI of the request (path only, no query)
+	std::string path_info; //cgi-bin/extra/path?name=value => extra/path will go to path_info
 };
 
 struct RoutedRequest
