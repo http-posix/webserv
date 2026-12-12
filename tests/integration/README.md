@@ -206,6 +206,12 @@ curl -i -X DELETE http://127.0.0.1:18080/upload/nope.txt
 curl -i "http://127.0.0.1:18080/cgi-bin/hello.py?name=itest"     # hello itest
 ```
 
+#### [CGI] PATH_INFO is split from script path
+
+```bash
+curl -i http://127.0.0.1:18080/cgi-bin/path_info.py/extra/path     # PATH_INFO=/extra/path
+```
+
 #### [CGI] POST body reaches script
 
 ```bash
