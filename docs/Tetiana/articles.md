@@ -101,6 +101,7 @@
 	- [Hypertext Transfer Protocol (HTTP) Field Name Registry](iana.org/assignments/http-fields)
 	- [Wikipedia: HTTP status codes](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes)
 	- [IANA: HTTP Status Codes](https://www.iana.org/assignments/http-status-codes)
+	- [GeeksForGeeks: transfer encoding](https://www.geeksforgeeks.org/computer-networks/http-headers-transfer-encoding/)
 
 - bash / scripts
 	- [AWK command in Linux](https://www.geeksforgeeks.org/linux-unix/awk-command-unixlinux-examples/)
