@@ -94,6 +94,7 @@
 	- [Dev.to: What is Common Gateway Interface(CGI)](https://dev.to/nitindahiyadev/what-is-common-gateway-interfacecgi-415m)
 	- [Apache: Module mod_cgi](https://httpd.apache.org/docs/current/mod/mod_cgi.html)
 	- [Serverfault: Apache 2.2 CGI timeout configuration](https://serverfault.com/questions/277386/apache-2-2-cgi-timeout-configuration)
+	- [IBM: CGI](https://www.ibm.com/docs/en/i/7.6.0?topic=functionality-cgi)
 
 - RFC
 	- [RFC 9112: STD 99: HTTP/1.1](https://www.rfc-editor.org/info/rfc9112/)
@@ -114,3 +115,4 @@
 
 - cybersecurity
 	- [Slowloris](https://www.cloudflare.com/learning/ddos/ddos-attack-tools/slowloris/)
+	- [httppoxy - cgi vulnerability](https://httpoxy.org/)
