@@ -333,21 +333,21 @@ void	HttpRouter::HandleLocationCgiPath(){
 	if (loc_->cgi_extension.empty())
 		return;
 
-		const std::string	uri = req_.path_;
-		size_t				segment_start = 1; // to skip `/`
+	const std::string&	uri = req_.path_;
+	size_t				segment_start = 1; // to skip `/`
 
-		while (segment_start < uri.size()){
-			size_t	segment_end = uri.find('/', segment_start);
-			if (segment_end == std::string::npos)
-				return;
+	while (segment_start < uri.size()){
+		size_t	segment_end = uri.find('/', segment_start);
+		if (segment_end == std::string::npos)
+			return;
 
-				std::string	segment = uri.substr(segment_start, segment_end - segment_start);
-				if (loc_->cgi_extension.count(GetExtention(segment))){
-					SplitPathInfo(segment_end);
-					return;
-				}
-			segment_start = segment_end + 1;
+		std::string	segment = uri.substr(segment_start, segment_end - segment_start);
+		if (loc_->cgi_extension.count(GetExtention(segment))){
+			SplitPathInfo(segment_end);
+			return;
 		}
+		segment_start = segment_end + 1;
+	}
 }
 
 void	HttpRouter::SplitPathInfo(size_t tail_start){
