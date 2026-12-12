@@ -9,4 +9,11 @@ server
 	location /data{
 		methods GET;
 	}
+
+	location /cgi-bin
+	{
+		methods GET POST;
+		cgi .zxc /usr/zxc;
+		cgi .py /usr/bin/python3;
+	}
 }
