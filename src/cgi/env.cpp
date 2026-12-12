@@ -72,8 +72,8 @@ CgiEnv::CgiEnv(const ConnInfo& info,
 	AddToEnv("SESSION_CREATED", session_info.created);
 
 	// waiting while it will be added into src/http/request.hpp
-	// if (!cgi_info.path_info.empty())
-	// 	AddToEnv("PATH_INFO", cgi_info.path_info);
+	if (!cgi_info.path_info.empty())
+		AddToEnv("PATH_INFO", cgi_info.path_info);
 	BuildEnvp();
 }
 
