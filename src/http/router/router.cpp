@@ -6,6 +6,16 @@
 #include <filesystem>
 #include <cassert>
 
+namespace {
+	std::string	GetExtention(const std::string& segment){
+		size_t	dot = segment.rfind('.');
+
+		if (dot == std::string::npos)
+			return "";
+		return segment.substr(dot);
+	}
+}
+
 bool HttpRouter::HasDotDotSegment(const std::string& path)
 {
 	size_t start = 0;
@@ -226,7 +236,7 @@ void HttpRouter::HandleLocationCgi()
 	}
 	cgi_ = true;
 	cgi_req_.script_filename = rerouted_filepath_;
-	cgi_req_.script_name = req_.path_;
+	cgi_req_.script_name = req_.path_.substr(0, req_.path_.size() - cgi_req_.path_info.size());
 }
 
 void HttpRouter::HandleLocationUploadEnable()
@@ -240,6 +250,7 @@ void HttpRouter::HandleLocation()
 	HandleLocationRedirection();
 	HandleLocationMethod();
 	HandleLocationRoot();
+	HandleLocationCgiPath();
 	if (req_.method_ == Get)
 		HandleLocationIndex();
 	if (req_.method_ == Post)
@@ -317,3 +328,31 @@ HttpRouter::HttpRouter(const HttpRequest& req, const ServerConfig* cfg, const Lo
 	if (cgi_ == false)
 		BuildRoutedRequest();
 };
+
+void	HttpRouter::HandleLocationCgiPath(){
+	if (loc_->cgi_extension.empty())
+		return;
+
+	const std::string&	uri = req_.path_;
+	size_t				segment_start = 1; // to skip `/`
+
+	while (segment_start < uri.size()){
+		size_t	segment_end = uri.find('/', segment_start);
+		if (segment_end == std::string::npos)
+			return;
+
+		std::string	segment = uri.substr(segment_start, segment_end - segment_start);
+		if (loc_->cgi_extension.count(GetExtention(segment))){
+			SplitPathInfo(segment_end);
+			return;
+		}
+		segment_start = segment_end + 1;
+	}
+}
+
+void	HttpRouter::SplitPathInfo(size_t tail_start){
+	cgi_req_.path_info = req_.path_.substr(tail_start);
+
+	size_t	script_end = rerouted_filepath_.size() - cgi_req_.path_info.size();
+	rerouted_filepath_.erase(script_end); // from position script_end
+}

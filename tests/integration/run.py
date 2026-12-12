@@ -312,6 +312,13 @@ def cgi_get():
     check_status(status, 200)
     check(b"hello itest" in body, f"unexpected CGI output: {body[:100]!r}")
 
+@test("CGI", "PATH_INFO is split from script path")
+def cgi_path_info():
+    r"""curl -i http://127.0.0.1:18080/cgi-bin/path_info.py/extra/path     # PATH_INFO=/extra/path"""
+    status, _, body = request("GET", "/cgi-bin/path_info.py/extra/path")
+    check_status(status, 200)
+    check(b"PATH_INFO=/extra/path\n" in body, f"wrong PATH_INFO: {body[:200]!r}")
+    check(b"SCRIPT_NAME=/cgi-bin/path_info.py\n" in body, f"tail leaked into SCRIPT_NAME: {body[:200]!r}")
 
 @test("CGI", "POST body reaches script")
 def cgi_post_body_reaches_script():

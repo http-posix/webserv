@@ -57,6 +57,9 @@ class HttpRouter
 		void HandleLocationIndex();
 		void HandleLocationCgi();
 		void HandleLocationUploadEnable();
+		void HandleLocationCgiPath();
+
+		void SplitPathInfo(size_t tail_start);
 
 		// ReRouting FilePath with respect to configuration.
 		void ReplaceLocRoot();
