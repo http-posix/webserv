@@ -83,9 +83,8 @@ std::string HttpResponse::DetermineContentType(const std::string& path)
 		if (temp_pos == std::string::npos)
 			filename = path;
 		else
-			filename = path.substr(dot);
-		headers_["Content-Disposition"] = "attachment";
-		headers_["filename"] = "\"" + filename + "\"";
+			filename = path.substr(temp_pos + 1);
+		headers_["Content-Disposition"] = "attachment; filename=\"" + filename + "\"";
 		return ("text/plain");
 	}
 
