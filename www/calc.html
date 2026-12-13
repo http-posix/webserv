@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator — My Website</title>
+</head>
+
+<body>
+    <header>
+        <h1>Calculator</h1>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/about.html">About</a>
+            <a href="/guestbook.html">Guestbook</a>
+        </nav>
+    </header>
+
+    <hr>
+
+    <main>
+        <h2>Try our calculator</h2>
+
+        <p>The form is sent with POST to a CGI script, which does the math.</p>
+
+        <form action="/cgi-bin/post/calc.py" method="post">
+            <input type="number" name="a" step="any" required>
+            <select name="op">
+                <option value="add">+</option>
+                <option value="sub">−</option>
+                <option value="mul">×</option>
+                <option value="div">÷</option>
+            </select>
+            <input type="number" name="b" step="any" required>
+            <button type="submit">=</button>
+        </form>
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>&copy; 2026 My Website</p>
+    </footer>
+</body>
+</html>

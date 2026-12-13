@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guestbook — My Website</title>
+</head>
+
+<body>
+    <header>
+        <h1>Guestbook</h1>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/about.html">About</a>
+            <a href="/calc.html">Calculator</a>
+        </nav>
+    </header>
+
+    <hr>
+
+    <main>
+        <h2>Sign our guestbook</h2>
+
+        <form action="/cgi-bin/post/guestbook.py" method="post">
+            <p>
+                <label>Name<br>
+                    <input type="text" name="name" placeholder="anonymous">
+                </label>
+            </p>
+            <p>
+                <label>Message<br>
+                    <textarea name="message" rows="4" cols="40" maxlength="500" required></textarea>
+                </label>
+            </p>
+            <button type="submit">Submit</button>
+        </form>
+
+        <p><a href="/cgi-bin/post/guestbook.py">See all entries</a></p>
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>&copy; 2026 My Website</p>
+    </footer>
+</body>
+</html>
