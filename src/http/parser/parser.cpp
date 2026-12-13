@@ -36,6 +36,19 @@ static bool string_has_non_token_character(const std::string& str)
 	return (false);
 }
 
+// Merges runs of '/' into one: "//cgi-bin///hello.py" -> "/cgi-bin/hello.py".
+static std::string CollapseSlashes(const std::string& path)
+{
+	std::string out;
+
+	out.reserve(path.size());
+
+	for (char c : path)
+		if (c != '/' || out.empty() || out.back() != '/')
+			out += c;
+	return (out);
+}
+
 HttpParser::HttpParser(size_t client_max_body_size, const LogContext& log_ctx)
 {
 	// Parser logs only inside Feed(), and Feed() runs only in READ state,
@@ -480,11 +493,11 @@ int HttpParser::ParseRequestQuery(const std::string& target)
 	size_t separator = target.find('?');
 	if (separator == std::string::npos)
 	{
-		path_ = target;
+		path_ = CollapseSlashes(target);
 		query_.clear();
 		return (0);
 	}
-	path_ = target.substr(0, separator);
+	path_ = CollapseSlashes(target.substr(0, separator));
 	query_ = target.substr(separator + 1);
 	return (0);
 }
