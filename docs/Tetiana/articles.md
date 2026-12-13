@@ -50,6 +50,7 @@
 	- [dartmouth: CS 60 Computer Networks - Socket Programming](https://www.cs.dartmouth.edu/~campbell/cs60/socketprogramming.html)
 	- [Code(Quoi); Sockets and Network Programming in C](https://www.codequoi.com/en/sockets-and-network-programming-in-c/#preparing-sockets)
 	- [Netcat](https://nc110.sourceforge.io/)
+	- [GeeksForGeeks: TCP flags](https://www.geeksforgeeks.org/computer-networks/tcp-flags/)
 
 
 - version contorl
