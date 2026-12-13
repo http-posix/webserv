@@ -354,6 +354,15 @@ def cgi_path_info():
     check(b"PATH_INFO=/extra/path\n" in body, f"wrong PATH_INFO: {body[:200]!r}")
     check(b"SCRIPT_NAME=/cgi-bin/path_info.py\n" in body, f"tail leaked into SCRIPT_NAME: {body[:200]!r}")
 
+@test("CGI", "repeated slashes still run the script")
+def cgi_repeated_slashes():
+    r"""curl -i --path-as-is http://127.0.0.1:18080//cgi-bin//path_info.py/extra/path     # same output as without //"""
+    status, _, body = request("GET", "//cgi-bin//path_info.py/extra/path")
+    check_status(status, 200)
+    check(b"import os" not in body, f"script source code was served: {body[:200]!r}")
+    check(b"PATH_INFO=/extra/path\n" in body, f"wrong PATH_INFO: {body[:200]!r}")
+    check(b"SCRIPT_NAME=/cgi-bin/path_info.py\n" in body, f"slashes not collapsed in SCRIPT_NAME: {body[:200]!r}")
+
 @test("CGI", "POST body reaches script")
 def cgi_post_body_reaches_script():
     r"""

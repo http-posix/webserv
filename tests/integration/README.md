@@ -212,6 +212,12 @@ curl -i "http://127.0.0.1:18080/cgi-bin/hello.py?name=itest"     # hello itest
 curl -i http://127.0.0.1:18080/cgi-bin/path_info.py/extra/path     # PATH_INFO=/extra/path
 ```
 
+#### [CGI] repeated slashes still run the script
+
+```bash
+curl -i --path-as-is http://127.0.0.1:18080//cgi-bin//path_info.py/extra/path     # same output as without //
+```
+
 #### [CGI] POST body reaches script
 
 ```bash
