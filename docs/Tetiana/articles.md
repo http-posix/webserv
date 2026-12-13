@@ -98,6 +98,7 @@
 	- [RFC 9112: STD 99: HTTP/1.1](https://www.rfc-editor.org/info/rfc9112/)
 	- [RFC 9110: STD 97: HTTP Semantics](https://www.rfc-editor.org/info/rfc9110/)
 	- [RFC 6265: HTTP State Management Mechanism](https://www.rfc-editor.org/info/rfc6265/)
+	- [RFC 6266: Use of the Content-Disposition Header Field in the HTTP](https://www.rfc-editor.org/info/rfc6266/)
 
 - HTTP
 	- [HTTP Request Smuggling](https://www.imperva.com/learn/application-security/http-request-smuggling/)
