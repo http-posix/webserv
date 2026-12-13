@@ -4,14 +4,13 @@ guestbook.py - guestbook with state persisted between requests.
 POST name=Tetiana&message=Hello  -> appends an entry to a file
 GET                              -> shows all entries
 
-The file is written to the RELATIVE path ./data/guestbook.txt,
-so this also checks that the server did chdir() into the script's directory:
-the file must appear next to the script (www/cgi-bin/data/),
-not where webserv was launched from.
+Entries are stored in data/guestbook.txt next to the script.
 
-Tests: state between requests, chdir, 413 on a too-long message,
+Tests: state between requests, 413 on a too-long message,
 HTML escaping (try message=<script>alert(1)</script>).
 """
+from __future__ import annotations
+
 import html
 import os
 import sys
@@ -94,7 +93,7 @@ def main() -> None:
         return
 
     respond(status,
-            f"<h1>Guestbook</h1><p>cwd: {html.escape(os.getcwd())}</p>"
+            "<h1>Guestbook</h1>"
             + render_entries())
 
 

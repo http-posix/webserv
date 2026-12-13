@@ -72,3 +72,4 @@ adr/200-config-cgi.md
 tests/integration/tmp_upload/
 tests/integration/webserv.log
 tests/integration/www/generated/
+www/cgi-bin/post/data/
