@@ -11,7 +11,7 @@ From the repo root:
 ./webserv demo-website/webserv.conf
 ```
 
-Open http://127.0.0.1:8080/
+Open http://127.0.0.1:8090/
 
 ## Layout
 
@@ -26,11 +26,14 @@ www/                       document root
   finale.html              every test with its curl command
   secret/                  no index, no autoindex -> 403
   errors/                  custom error pages
-  cgi-bin/                 byteorder.py, guess.py, slow.py, loop.py, crash.py, hello.rb, finish.py
+  errors/errors.js         "Go back", also in a tab opened with target="_blank"
+  cgi-bin/                 byteorder.py, guess.py, slow.py, loop.py, crash.py, hello.rb, finish.py,
+                           guestbook.py (POST, link in every footer)
   cgi-bin/_layout.py       shared page layout, imported by the Python scripts
   pico.classless.min.css   Pico CSS v2.1.1, MIT, https://picocss.com
   site.css                 our colours and layout
-uploads/                   upload_store for the 1995 card
+uploads/                   upload_store for the 1995 card and the 404 picture
+guestbook.txt              guestbook entries (not in git)
 ```
 
 ## What each card tests
@@ -47,6 +50,10 @@ uploads/                   upload_store for the 1995 card
 | 2009 | header timeout (Slowloris) | connection closed |
 | finale | folder without index | 403 |
 | Finish | cookies reach CGI as `HTTP_COOKIE` | 200 |
+| Finish | download: `PATH_INFO`, `Content-Disposition: attachment` | 200 |
+| 1995 | 2 MB upload from the page | 413 |
+| 404 page | upload / delete `my-404.png`, shown on every 404 | 201, 204 |
+| Guestbook | CGI POST, body on stdin | 201, 400 |
 
 The finale page has a curl command for each row.
 

@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/apache.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/apache.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -41,13 +41,13 @@ react to each one quickly, never block.</p>
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Request</th><td><code>GET</code> on the link you click</td></tr>
-<tr><th>Right answer</th><td>the file exists → <code>200 OK</code></td></tr>
-<tr><th>Wrong answer</th><td>the file does not exist → <code>404 Not Found</code>, our page from <code>error_page 404</code></td></tr>
+<tr><th>Request</th><td><code>GET /c10k.html</code> → <code>200</code></td></tr>
+<tr><th>One per visitor</th><td><code>GET /wrong/thread-per-visitor</code> → <code>404</code>, our error page</td></tr>
+<tr><th>10,000</th><td><code>GET /wrong/ten-thousand</code> → <code>404</code>, our error page</td></tr>
+<tr><th>Just 1</th><td><code>GET /c10k-answer.html</code> → <code>200</code></td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

@@ -45,14 +45,14 @@ def send_page(title, body, card, back, status="200 OK"):
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href=\"""" + back + """\">&larr; Back</a></li><li><a href=\"""" + GITHUB + """\">GitHub</a></li></ul>
+<ul><li><a href=\"""" + back + """\">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href=\"""" + GITHUB + """\">GitHub</a></li></ul>
 </nav>
 """ + card_nav(card) + """
 </header>
 <main>
 """ + body + """
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href=\"""" + GITHUB + """\">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>
 """)

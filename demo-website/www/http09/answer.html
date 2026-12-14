@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/http09.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/http09.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -56,13 +56,12 @@ function record(year, result) {
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Request</th><td><code>GET /http09/answer.html</code></td></tr>
-<tr><th>Router</th><td>location <code>/http09</code> allows <code>GET</code> → OK</td></tr>
-<tr><th>Response</th><td><code>200 OK</code></td></tr>
+<tr><th>Request</th><td><code>GET /http09/answer.html</code> → <code>200</code>, from the "Just one: GET" button</td></tr>
+<tr><th>Read more</th><td>external links to <code>www.w3.org</code> and <code>www.rfc-editor.org</code>, in a new tab. The browser asks those servers directly: webserv is not involved</td></tr>
+<tr><th>Next card</th><td><code>GET /cgi.html</code> → <code>200</code></td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

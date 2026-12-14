@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/slowloris.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/slowloris.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -42,7 +42,7 @@ headers, we hang up.</p>
 </ul>
 <h3>Try it</h3>
 <p>Run this in a terminal. It sends one header line every 5 seconds, forever:</p>
-<pre><code>(printf 'GET / HTTP/1.1\r\nHost: x\r\n'; while true; do printf 'X-a: b\r\n'; sleep 5; done) | nc 127.0.0.1 8080</code></pre>
+<pre><code>(printf 'GET / HTTP/1.1\r\nHost: x\r\n'; while true; do printf 'X-a: b\r\n'; sleep 5; done) | nc 127.0.0.1 8090</code></pre>
 <p>While it runs, click around this site: everything still works.
 After about a minute <code>nc</code> exits on its own: the server closed the connection.</p>
 <a role="button" href="/cgi-bin/finish.py">Finish and see your score</a>
@@ -60,14 +60,13 @@ function record(year, result) {
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Every 5 s</th><td>a new header line arrives, <code>poll()</code> reads it, the parser asks for more</td></tr>
-<tr><th>Meanwhile</th><td>other clients are served as usual: nobody waits for this one</td></tr>
-<tr><th>After 60 s</th><td>headers still incomplete → <code>kHeaderTimeout</code> → the server closes the connection</td></tr>
-<tr><th>Response</th><td>none: we simply hang up</td></tr>
+<tr><th>Request</th><td><code>GET /slowloris-answer.html</code> → <code>200</code></td></tr>
+<tr><th>The nc command</th><td><code>GET /</code>, then one header line every 5 s → no answer, the connection is closed after 60 s (<code>kHeaderTimeout</code>)</td></tr>
+<tr><th>Read more</th><td>external links to <code>en.wikipedia.org</code>, in a new tab. The browser asks those servers directly: webserv is not involved</td></tr>
+<tr><th>Finish and see your score</th><td><code>GET /cgi-bin/finish.py</code> → <code>200</code>, a page made by a CGI script</td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

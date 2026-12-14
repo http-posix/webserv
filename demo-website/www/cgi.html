@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/http09.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/http09.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -38,14 +38,11 @@ It was not a standard. It was an informal agreement between developers, and it w
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Request</th><td><code>GET /cgi-bin/guess.py?year=…</code></td></tr>
-<tr><th>Router</th><td><code>.py</code> in location <code>/cgi-bin</code> → CGI, interpreter <code>/usr/bin/python3</code></td></tr>
-<tr><th>Server</th><td><code>fork()</code>, <code>execve()</code>, your answer goes to the script as <code>QUERY_STRING</code></td></tr>
-<tr><th>Try</th><td>something that is not a year. The script itself answers <code>Status: 400</code></td></tr>
+<tr><th>Request</th><td><code>GET /cgi.html</code> → <code>200</code></td></tr>
+<tr><th>Guess</th><td><code>GET /cgi-bin/guess.py?year=…</code> → <code>200</code>, or <code>400</code> from the script if it is not a year</td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

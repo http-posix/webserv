@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/apache.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/apache.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -53,7 +53,10 @@ function record(year, result) {
 <h3>Send us your patch</h3>
 <p>Upload a small file. Pick an image (png, jpg or gif): our server knows its MIME type,
 so the browser shows it instead of downloading it. Bigger than 1 MB? Expect <code>413</code>.</p>
-<input type="file" id="patch">
+<!-- The browser draws a file input in its own language: we hide it and use a label with our text -->
+<input type="file" id="patch" hidden onchange="showName(this)">
+<label for="patch" role="button" class="pick">Choose a file</label>
+<small id="patch-name">no file chosen</small><br>
 <button type="button" onclick="sendPatch()">Upload</button>
 <p><code id="result">nothing sent yet</code></p>
 <div id="after" hidden>
@@ -61,23 +64,32 @@ so the browser shows it instead of downloading it. Bigger than 1 MB? Expect <cod
 <button type="button" class="secondary" onclick="revertPatch()">Revert patch</button>
 <p><small>After the revert, "Open your patch" gives <code>404</code>.</small></p>
 </div>
+<p>Or send a patch nobody asked for: 2 MB of the letter "a".</p>
+<button type="button" class="secondary" onclick="sendHugePatch()">Send a 2 MB patch</button>
 </article>
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Upload</th><td><code>POST /upload</code> → file saved to <code>upload_store</code> → <code>201 Created</code></td></tr>
-<tr><th>Too big</th><td>body over <code>client_max_body_size 1mb</code> → <code>413 Payload Too Large</code></td></tr>
-<tr><th>List</th><td><code>GET /upload/</code> → no index file, <code>autoindex on</code> → generated listing</td></tr>
-<tr><th>Open</th><td><code>GET /upload/name</code> → <code>200</code>, MIME type from the extension</td></tr>
-<tr><th>Revert</th><td><code>DELETE /upload/name</code> → <code>204 No Content</code></td></tr>
+<tr><th>Request</th><td><code>GET /apache-answer.html</code> → <code>200</code></td></tr>
+<tr><th>Upload</th><td><code>POST /upload</code>, file name in <code>Content-Disposition</code> → <code>201</code></td></tr>
+<tr><th>Open your patch</th><td><code>GET /upload/name</code> → <code>200</code>, MIME type from the extension</td></tr>
+<tr><th>See all patches</th><td><code>GET /upload/</code> → <code>200</code>, a listing made by <code>autoindex on</code></td></tr>
+<tr><th>Revert patch</th><td><code>DELETE /upload/name</code> → <code>204</code></td></tr>
+<tr><th>Send a 2 MB patch</th><td><code>POST /upload</code> with 2 MB → <code>413</code>, over <code>client_max_body_size 1mb</code></td></tr>
+<tr><th>Read more</th><td>external links to <code>httpd.apache.org</code>, in a new tab. The browser asks those servers directly: webserv is not involved</td></tr>
+<tr><th>Next card</th><td><code>GET /c10k.html</code> → <code>200</code></td></tr>
 </table>
-
 </details>
 
 <script>
 // Upload: raw file body + Content-Disposition header with the file name.
 // DELETE: an HTML form can only send GET or POST, so fetch() is needed.
 let lastName = "";
+
+function showName(input) {
+  const name = input.files.length ? input.files[0].name : "no file chosen";
+  document.getElementById(input.id + "-name").textContent = name;
+}
 
 function safeName(name) {
   return name.replace(/[^A-Za-z0-9._-]/g, "_");
@@ -100,6 +112,23 @@ async function sendPatch() {
   }
 }
 
+// 2 MB is over client_max_body_size 1mb: the server answers 413 and does not save it.
+async function sendHugePatch() {
+  const out = document.getElementById("result");
+  const body = "a".repeat(2 * 1024 * 1024);
+  try {
+    const res = await fetch("/upload", {
+      method: "POST",
+      headers: { "Content-Disposition": "attachment; filename=huge.txt" },
+      body: body
+    });
+    out.textContent = "POST /upload (2 MB) -> " + res.status + " " + res.statusText;
+  } catch (e) {
+    // The server may close the connection before the browser has sent everything
+    out.textContent = "POST /upload (2 MB) -> connection closed by the server";
+  }
+}
+
 async function revertPatch() {
   const res = await fetch("/upload/" + lastName, { method: "DELETE" });
   document.getElementById("result").textContent =
@@ -107,6 +136,6 @@ async function revertPatch() {
 }
 </script>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

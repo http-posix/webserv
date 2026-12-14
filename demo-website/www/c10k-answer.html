@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/c10k.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/c10k.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -68,15 +68,15 @@ function record(year, result) {
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Each script</th><td>is a separate process: <code>fork()</code> + <code>execve()</code></td></tr>
-<tr><th>The server</th><td>does not wait for it. It only watches the script's pipe in <code>poll()</code></td></tr>
-<tr><th>Pipe readable</th><td>read the output → build the response → send</td></tr>
-<tr><th>Timeout</th><td>kill the script, reap the child, answer <code>504 Gateway Timeout</code></td></tr>
-<tr><th>No headers</th><td>the output is not valid CGI → <code>502 Bad Gateway</code></td></tr>
+<tr><th>Request</th><td><code>GET /c10k-answer.html</code> → <code>200</code></td></tr>
+<tr><th>slow.py, tab 1 and 2</th><td><code>GET /cgi-bin/slow.py</code> twice → <code>200</code> in both tabs after about 5 s, not 10</td></tr>
+<tr><th>loop.py</th><td><code>GET /cgi-bin/loop.py</code> → <code>504</code> after 20 s (<code>kCgiTimeout</code>)</td></tr>
+<tr><th>crash.py</th><td><code>GET /cgi-bin/crash.py</code> → <code>502</code>, the script printed no headers</td></tr>
+<tr><th>Read more</th><td>external links to <code>www.kegel.com</code>, in a new tab. The browser asks those servers directly: webserv is not involved</td></tr>
+<tr><th>Next card</th><td><code>GET /slowloris.html</code> → <code>200</code></td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

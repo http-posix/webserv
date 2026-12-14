@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 
 </header>
@@ -29,14 +29,11 @@ Every answer you click is a real HTTP request, and every card shows what our ser
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Request</th><td><code>GET /</code></td></tr>
-<tr><th>Router</th><td><code>/</code> is a directory, so the <code>index</code> directive appends <code>index.html</code></td></tr>
-<tr><th>Response</th><td><code>200 OK</code>, <code>Content-Type: text/html</code></td></tr>
-<tr><th>Also</th><td><code>GET /pico.classless.min.css</code> → <code>200</code>, <code>text/css</code></td></tr>
+<tr><th>Request</th><td><code>GET /</code> → <code>200</code>: <code>/</code> is a folder, <code>index index.html;</code> picks the file</td></tr>
+<tr><th>Start the tour</th><td><code>GET /byte-order.html</code> → <code>200</code></td></tr>
 </table>
-<p>If this page has styles, MIME types work: the browser only applies CSS served as <code>text/css</code>.</p>
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

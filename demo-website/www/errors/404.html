@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 
 </header>
@@ -21,8 +21,59 @@
 <p class="code">404</p>
 <h2>Not Found</h2>
 <p>That page does not exist. Neither does that answer.</p>
-<button type="button" onclick="history.back()">Go back</button>
+<button type="button" onclick="goBack()">Go back</button>
 </article>
+<article>
+<h3>Make this 404 yours</h3>
+<img id="my404" src="/upload/my-404.png" alt="Your 404 picture" hidden
+  onload="this.hidden = false; document.getElementById('remove404').hidden = false;">
+<p>Upload a picture (png, jpg or gif, up to 1 MB). Everyone who gets lost on this site
+will see it here, until someone removes it.</p>
+<!-- The browser draws a file input in its own language: we hide it and use a label with our text -->
+<input type="file" id="pic404" accept="image/*" hidden onchange="showName(this)">
+<label for="pic404" role="button" class="pick">Choose a picture</label>
+<small id="pic404-name">no file chosen</small><br>
+<button type="button" onclick="upload404()">Upload</button>
+<button type="button" class="secondary" id="remove404" hidden onclick="remove404()">Remove it</button>
+<p><code id="result404">nothing sent yet</code></p>
+</article>
+<script>
+// Always the same name, so this page knows where to look.
+// No picture yet: GET /upload/my-404.png is a 404 too, and the img stays hidden.
+const name404 = "/upload/my-404.png";
+
+function showPicture() {
+  const img = document.getElementById("my404");
+  img.hidden = true;
+  img.src = name404 + "?t=" + Date.now(); // a new URL, so the browser does not use its cache
+}
+
+async function upload404() {
+  const file = document.getElementById("pic404").files[0];
+  const out = document.getElementById("result404");
+  if (!file) { out.textContent = "Choose a picture first."; return; }
+  const res = await fetch("/upload", {
+    method: "POST",
+    headers: { "Content-Disposition": "attachment; filename=my-404.png" },
+    body: file
+  });
+  out.textContent = "POST /upload -> " + res.status + " " + res.statusText;
+  if (res.ok) showPicture();
+}
+
+async function remove404() {
+  const res = await fetch(name404, { method: "DELETE" });
+  document.getElementById("result404").textContent =
+    "DELETE " + name404 + " -> " + res.status + " " + res.statusText;
+  document.getElementById("my404").hidden = true;
+  document.getElementById("remove404").hidden = true;
+}
+
+function showName(input) {
+  const name = input.files.length ? input.files[0].name : "no file chosen";
+  document.getElementById(input.id + "-name").textContent = name;
+}
+</script>
 <script>
 // Remember the first answer for a card in a cookie, e.g. q1995=right.
 // Later answers do not overwrite it: only the first try counts.
@@ -42,7 +93,8 @@ if (document.referrer) {
   if (year) record(year, "wrong");
 }
 </script>
+<script src="/errors/errors.js"></script>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

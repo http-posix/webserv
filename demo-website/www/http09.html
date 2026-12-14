@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/first-server.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/first-server.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html">1990</a>
@@ -39,14 +39,12 @@ The server sent the page and closed the connection.</p>
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Both buttons</th><td>send a request to the same URL: <code>/http09/answer.html</code></td></tr>
-<tr><th>Only difference</th><td>the method: <code>GET</code> or <code>POST</code></td></tr>
-<tr><th>Config</th><td><code>location /http09 &#123; methods GET; &#125;</code></td></tr>
-<tr><th>Expected</th><td><code>GET</code> → <code>200 OK</code>, <code>POST</code> → <code>405 Method Not Allowed</code></td></tr>
+<tr><th>Request</th><td><code>GET /http09.html</code> → <code>200</code></td></tr>
+<tr><th>Just one: GET</th><td><code>GET /http09/answer.html</code> → <code>200</code></td></tr>
+<tr><th>Two: GET and POST</th><td><code>POST /http09/answer.html</code> → <code>405</code>: <code>location /http09</code> allows only <code>GET</code></td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 
 </header>
@@ -21,7 +21,7 @@
 <p class="code">405</p>
 <h2>Method Not Allowed</h2>
 <p>This location only accepts GET. In 1991, so did the whole web.</p>
-<button type="button" onclick="history.back()">Go back</button>
+<button type="button" onclick="goBack()">Go back</button>
 </article>
 <script>
 // Remember the first answer for a card in a cookie, e.g. q1995=right.
@@ -42,7 +42,8 @@ if (document.referrer) {
   if (year) record(year, "wrong");
 }
 </script>
+<script src="/errors/errors.js"></script>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

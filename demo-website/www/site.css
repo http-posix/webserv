@@ -122,6 +122,15 @@ article h3 {
   border: 1px solid var(--green);
   color: var(--green);
 }
+/* Pico gives <button> a bottom margin but not <a role="button">:
+   in one row that made the links taller than the button */
+.answers button {
+  margin: 0;
+}
+/* Space between the answer buttons and a "Hint" right under them */
+.answers + details {
+  margin-top: 1rem;
+}
 .answers a:hover,
 .answers button:hover {
   background: var(--green);
@@ -147,7 +156,7 @@ article h3 {
   background: transparent;
 }
 .hood th {
-  width: 8rem;
+  width: 11rem;
   color: var(--pico-muted-color);
   font-weight: 400;
 }
@@ -165,6 +174,7 @@ body > footer {
   padding-top: 2rem;
   color: var(--pico-muted-color);
   font-size: 0.85em;
+  text-align: center;
 }
 
 /* Tighter spacing */
@@ -197,4 +207,17 @@ td.wrong {
 }
 td.skipped {
   color: var(--pico-muted-color);
+}
+
+/* Our own "choose a file" button: the browser's file input is hidden (see 404 and 1995 pages) */
+label.pick {
+  display: inline-block;
+  width: auto;
+  margin-bottom: 0.25rem;
+}
+
+/* Long commands wrap instead of hiding behind a scrollbar */
+pre code {
+  white-space: pre-wrap;
+  word-break: break-word;
 }

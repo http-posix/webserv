@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/byte-order.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/byte-order.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html" aria-current="page">1990</a>
@@ -38,13 +38,13 @@ and the first web server software in the world.</p>
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Request</th><td><code>GET</code> on the link you click</td></tr>
-<tr><th>Right answer</th><td>the file exists → <code>200 OK</code></td></tr>
-<tr><th>Wrong answer</th><td>the file does not exist → <code>404 Not Found</code>, our page from <code>error_page 404</code></td></tr>
+<tr><th>Request</th><td><code>GET /first-server.html</code> → <code>200</code></td></tr>
+<tr><th>Apache</th><td><code>GET /wrong/apache</code> → <code>404</code>, our error page</td></tr>
+<tr><th>CERN httpd</th><td><code>GET /first-server-answer.html</code> → <code>200</code></td></tr>
+<tr><th>NCSA HTTPd</th><td><code>GET /wrong/ncsa-httpd</code> → <code>404</code>, our error page</td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>
