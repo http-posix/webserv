@@ -15,6 +15,7 @@ enum HttpStatusCode
 	MethodNotAllowed = 405,
 	PayloadTooLarge = 413,
 	UnsupportedMediaType = 415,
+	RequestHeaderFieldsTooLarge = 431,
 	InternalServerError = 500,
 	BadGateway = 502,
 	GatewayTimeout = 504,
