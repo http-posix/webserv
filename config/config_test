@@ -16,4 +16,10 @@ server
 		cgi .zxc /usr/zxc;
 		cgi .py /usr/bin/python3;
 	}
+
+	location /upload{
+		methods GET POST;
+		upload_enable on;
+		upload_store temp/;
+	}
 }
