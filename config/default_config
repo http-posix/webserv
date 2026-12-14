@@ -1,17 +1,20 @@
 
+# This server block does not allow for CGI
 server
 {
 	hostname 127.0.0.1;
 	root www;
 	listen 8080;
 	error_page 404 error_pages/404. html;
+	client_max_body_size 1mb;
 	location /google
 	{
+		#showcase redirection
 		return 302 https://google.com/;
 	}
 	location /upload
 	{
-		methods POST;
+		methods POST GET;
 		upload_enable on;
 		upload_store www/temp/;
 	}
@@ -22,15 +25,26 @@ server
 	}
 	location /autoindex
 	{
-		methods GET;
+		# Allowing post to interactively show
+		# how autoindex gets generated.
+		methods GET POST;
 		autoindex on;
 	}
+	location /cgi-bin 
+	{
+		# Empty location to specify
+		# that no methods are allowed 
+		# for this location
+	}
 }
+
+# This server block allows for CGI
 server
 {
 	hostname 127.1.0.1;
 	root www;
 	listen 8080;
+	client_max_body_size 1mb;
 	error_page 404 error_pages/404. html;
 	location /google
 	{
@@ -38,10 +52,14 @@ server
 	}
 	location /upload
 	{
-		methods POST DELETE;
+		methods POST GET;
 		upload_enable on;
 		upload_store temp/;
-		root temp;
+	}
+	location /delete
+	{
+		methods DELETE;
+		root www/temp/;
 	}
 	location /cgi-bin
 	{
@@ -50,22 +68,3 @@ server
 		cgi .py /usr/bin/python3;
 	}
 }
-
-#server
-#{
-#	hostname 127.0.0.1;
-#	root www;
-#	listen 8080;
-#	error_page 404 error_pages/404.html;
-#	location /google
-#	{
-#		return 302 https://google.com/;
-#	}
-#	location /upload
-#	{
-#		methods POST DELETE;
-#		upload_enable on;
-#		upload_store temp/;
-#		root temp;
-#	}
-# }
