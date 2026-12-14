@@ -1,4 +1,6 @@
-`curl -v "http://localhost:8080/cgi-bin/hello.py/extra/path?name=value"`  
+# Commands for testing
+
+Host and port in the commands: `localhost:8080` / `127.0.0.1:8080`. Adjust them if another config is used.
 
 **Reading `-v` output:**
 - `>` is what curl sent to the socket (the request)
@@ -7,111 +9,334 @@
 
 ## Basic GET
 
+Response body only
+
 ```bash
-curl http://localhost:8080/                    # response body only
-curl -i http://localhost:8080/                 # + status line and response headers
-curl -v http://localhost:8080/                 # full request/response exchange
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/   # status code only
+curl http://localhost:8080/
 ```
 
-## Methods
+\+ status line and response headers
 
 ```bash
-curl -X POST -d "name=value" http://localhost:8080/upload        # POST with a body
-curl -X POST --data-binary @file.txt http://localhost:8080/upload # POST a file as-is
-curl -F "file=@photo.png" http://localhost:8080/upload            # multipart upload (like a form)
-curl -X DELETE http://localhost:8080/upload/file.txt              # DELETE
-curl -X PUT http://localhost:8080/                                # unsupported method → expect 405/501
+curl -i http://localhost:8080/
 ```
 
-## Headers
+Full request/response exchange
 
 ```bash
-curl -H "Host: example.com" http://localhost:8080/          # different Host (server_name)
-curl -H "Transfer-Encoding: chunked" -d "hello" http://localhost:8080/upload  # chunked body
-curl -H "Connection: close" http://localhost:8080/          # no keep-alive
-curl --http1.0 http://localhost:8080/                       # send as HTTP/1.0
+curl -v http://localhost:8080/
 ```
 
-## Errors and limits
+Status code only
 
 ```bash
-curl -v http://localhost:8080/nope.html                     # 404 + your custom error page?
-curl -d "$(head -c 2000000 /dev/zero | tr '\0' 'a')" http://localhost:8080/upload  # large body → 413
-curl --path-as-is http://localhost:8080/../../etc/passwd    # path traversal, must not serve the file
-curl -L http://localhost:8080/old                           # follow redirect (301/302)
-```
-
-## Keep-alive and timeouts
-
-```bash
-curl -v http://localhost:8080/ http://localhost:8080/       # two requests, look for "Re-using existing connection"
-curl --max-time 5 http://localhost:8080/cgi-bin/slow.py     # give up if it hangs
-```
-
-## CGI
-
-```bash
-curl -v "http://localhost:8080/cgi-bin/hello.py/extra/path?name=value"  # PATH_INFO + QUERY_STRING
-curl -X POST -d "a=1&b=2" http://localhost:8080/cgi-bin/hello.py         # body → CGI stdin
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/
 ```
 
 > **Tip:** `-w "%{http_code}\n"` is handy for test scripts. Loop over requests and compare status codes without reading the full output.
 
+## Methods
+
+POST with a body
+
+```bash
+curl -X POST -d "name=value" http://localhost:8080/upload
+```
+
+POST a file as-is
+
+```bash
+curl -X POST --data-binary @file.txt http://localhost:8080/upload
+```
+
+Multipart upload (like a form)
+
+```bash
+curl -F "file=@photo.png" http://localhost:8080/upload
+```
+
+DELETE
+
+```bash
+curl -X DELETE http://localhost:8080/upload/file.txt
+```
+
+Unsupported method → expect 405/501
+
+```bash
+curl -X PUT http://localhost:8080/
+```
+
 > **Note:** `-d` without `-X` makes curl switch to POST on its own and add `Content-Type: application/x-www-form-urlencoded`. Worth knowing if your parser checks Content-Type.
+
+## Headers
+
+Different Host (server_name)
+
+```bash
+curl -H "Host: example.com" http://localhost:8080/
+```
+
+Chunked body
+
+```bash
+curl -H "Transfer-Encoding: chunked" -d "hello" http://localhost:8080/upload
+```
+
+No keep-alive
+
+```bash
+curl -H "Connection: close" http://localhost:8080/
+```
+
+Send as HTTP/1.0
+
+```bash
+curl --http1.0 http://localhost:8080/
+```
+
+## Errors and limits
+
+404 + your custom error page?
+
+```bash
+curl -v http://localhost:8080/nope.html
+```
+
+Large body → 413
+
+```bash
+curl -d "$(head -c 2000000 /dev/zero | tr '\0' 'a')" http://localhost:8080/upload
+```
+
+Path traversal, must not serve the file
+
+```bash
+curl --path-as-is http://localhost:8080/../../etc/passwd
+```
+
+Follow redirect (301/302)
+
+```bash
+curl -L http://localhost:8080/old
+```
+
+## CGI
+
+PATH_INFO + QUERY_STRING
+
+```bash
+curl -v "http://localhost:8080/cgi-bin/get/hello.py/extra/path?name=value"
+```
+
+Body → CGI stdin
+
+```bash
+curl -X POST -d "a=1&b=2" http://localhost:8080/cgi-bin/post/cgi_post.py
+```
+
+Status and errors from scripts (moved here from the section "different")
 
 
 ```bash
-~> (printf 'GET /cgi-bin/sleep.py HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 1;  printf 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 15) | nc 127.0.0.1 8080
+curl -i 127.0.0.1:8080/cgi-bin/get/status_404.py
 ```
-check pipelining during cgi
+
+```bash
+curl -i 127.0.0.1:8080/cgi-bin/get/hello.py
+```
+
+```bash
+curl -i 127.0.0.1:8080/cgi-bin/error/no_headers.py
+```
+
+```bash
+curl -i 127.0.0.1:8080/cgi-bin/error/infinity_loop.py
+```
+
+```bash
+curl -s -d "hello=world" http://127.0.0.1:8080/cgi-bin/post/echo_body.py
+```
+
+```bash
+curl -s -d "a=12&b=5&op=div" http://127.0.0.1:8080/cgi-bin/post/calc.py
+```
+
+## Keep-alive
+
+### curl: the same connection for two requests
+
+Two requests, look for "Re-using existing connection"
+
+```bash
+curl -v http://localhost:8080/ http://localhost:8080/
+```
+
+Only the connection lines from `-v`
+
+```bash
+curl -v http://localhost:8080/ http://localhost:8080/ 2>&1 | grep -iE 'connected|re-?using|left intact|closing'
+```
+
+```bash
+# * Connected to localhost ...
+# * Connection #0 to host localhost left intact
+# * Re-using existing connection #0 ...      (wording depends on curl version)
+```
+
+Client port and number of new connections. A TCP connection is "client IP + port, server IP + port", so the same local port = the same connection.
+
+```bash
+curl -s -o /dev/null -o /dev/null -w 'port=%{local_port} new_connects=%{num_connects}\n' http://localhost:8080/ http://localhost:8080/
+```
+
+```bash
+# port=54321 new_connects=1
+# port=54321 new_connects=0     the same port -> no new connection
+```
+
+The same with `Connection: close`
+
+```bash
+curl -s -o /dev/null -o /dev/null -H "Connection: close" -w 'port=%{local_port} new_connects=%{num_connects}\n' http://localhost:8080/ http://localhost:8080/
+```
+
+```bash
+# different ports, both are new_connects=1
+```
+
+HTTP/1.0 always closes: expect 1, then 1
+
+```bash
+curl -0 -s -o /dev/null -o /dev/null -w 'port=%{local_port} new_connects=%{num_connects}\n' http://localhost:8080/ http://localhost:8080/
+```
+
+### Server log: the same `conn=N`
+
+`conn` is better proof than `fd`: fd numbers are reused after close, `conn` is unique. Needs a `DEBUG_MODE` build.
+
+```bash
+./webserv config/mac_os.conf 2>&1 | grep -E 'accept from|recv|fully sent|closed'
+```
+
+```bash
+# conn=1 fd=5 READ ... accept from 127.0.0.1:54321
+# conn=1 fd=5 READ ... recv 78 bytes
+# conn=1 fd=5 READ ... response fully sent, waiting for next request
+# conn=1 fd=5 READ ... recv 78 bytes          second request, same conn, no accept
+```
+
+### nc: sequential requests by hand
+
+Second request goes after the first response (keep-alive, not pipelining). Expect two `HTTP/1.1 200` responses and one `conn` in the log.
+
+```bash
+(printf 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 1; printf 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 1) | nc localhost 8080
+```
+
+Interactive: type a request, get the response, type the next one
+
+```bash
+nc localhost 8080
+```
+
+In a second terminal at the same time: one client line the whole time
+
+```bash
+lsof -iTCP:8080 -sTCP:ESTABLISHED
+```
+
+Idle timeout: type nothing, the server closes the connection after 30 s
+
+```bash
+nc localhost 8080
+```
+
+### Under load: accepts vs requests
+
+200 requests. With keep-alive about 10 `accept from` lines, without it about 200. Check `siege -C` first: keep-alive depends on `connection` in the siege config. `ab -k` sends HTTP/1.0, which we always close.
+
+```bash
+siege -c 10 -r 20 http://localhost:8080/
+```
+
+```bash
+grep -c 'accept from' server.log
+```
+
+## Pipelining
+
+Two requests in one packet. We don't support pipelining: the second request is lost with the old parser.
 
 ```bash
 (printf 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\nGET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 3) | nc 127.0.0.1 8080
 ```
 
---max-time5 while our parser didn't track amount of bytes
+Check pipelining during CGI: one response with `Connection: close`, in the log "data during cgi discarded", then "closing"
 
 ```bash
-curl -s --max-time 5 -d "hello=world" http://127.0.0.1:8080/cgi-bin/echo_body.py
-curl -s --max-time 5 -d "a=12&b=5&op=div" http://127.0.0.1:8080/cgi-bin/calc.py
-
+(printf 'GET /cgi-bin/get/sleep.py HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 1;  printf 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 15) | nc 127.0.0.1 8080
 ```
 
-idle send
-to create /big.binm change root to www or what is in config: `dd if=/dev/zero of=<root>/big.bin bs=1m count=50`
+## Timeouts
+
+Give up if it hangs
+
+```bash
+curl --max-time 5 http://localhost:8080/cgi-bin/get/sleep.py
+```
+
+### Idle send
+
+To create `/big.bin` change root to `www` or what is in config:
+
+```bash
+dd if=/dev/zero of=<root>/big.bin bs=1m count=50
+```
+
 ```bash
 (printf 'GET /big.bin HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 120) | nc localhost 8080 | sleep 120
-# or 
-python3 www/cgi-bin/idle_send.py 
+```
+
+or
+
+```bash
+python3 tests/script/idle_send.py
 ```
 
 ## strace in notes
 
 ## bash scripts
+
 ```text
 The logger writes to the file only what passes through Logger::Log.
-External stderr output does not end up there. 
+External stderr output does not end up there.
 To intercept it at startup:
 ```
 
-`./webserv config/cgi 2>&1 | tee -a run.log`
+```bash
+./webserv config/cgi 2>&1 | tee -a run.log
+```
 
+### Processes
 
-____
-> awk 'NR==1 || /[.]py/' - prints the header and lines containing `.py`;  
-         the brackets stop `awk` from matching itself  
-> [.]py -  script type  
-> pid - process  
-> ppid - parent process  
-> stat - process state  
->        Z - zombie, finished but still in table  
->        R - running; if it lasts long, maybe an infinite loop,  
->        S - sleep and wait for event,  
->        T - stopped  
-> etime - process lifetime  [[dd-]hh:]mm:ss  
+> awk 'NR==1 || /[.]py/' - prints the header and lines containing `.py`;
+>          the brackets stop `awk` from matching itself
+> [.]py -  script type
+> pid - process
+> ppid - parent process
+> stat - process state
+>        Z - zombie, finished but still in table
+>        R - running; if it lasts long, maybe an infinite loop,
+>        S - sleep and wait for event,
+>        T - stopped
+> etime - process lifetime  [[dd-]hh:]mm:ss
 
-`ps -ax -o pid,ppid,stat,etime,%cpu,command | awk 'NR==1 || /[w]ebserv|[.]py/ || $3 ~ /^Z/'`
+```bash
+ps -ax -o pid,ppid,stat,etime,%cpu,command | awk 'NR==1 || /[w]ebserv|[.]py/ || $3 ~ /^Z/'
+```
+
+The same every second
 
 ```bash
 while true; do
@@ -147,28 +372,53 @@ Without `-t` and `-r`, siege runs until you press Ctrl+C. Ctrl+C at any time als
 
 Commands used for webserv:
 
-```
-# 1. Smoke test: does the basic path work?
+1. Smoke test: does the basic path work?
+
+```bash
 siege -c 1 -r 10 http://localhost:8080/
+```
 
-# 2. Several clients at once
+2. Several clients at once
+
+```bash
 siege -c 10 -r 100 http://localhost:8080/
+```
 
-# 3. Eval-style stress test on a simple page
+3. Eval-style stress test on a simple page
+
+```bash
 siege -b -c 50 -t 1M http://localhost:8080/
+```
 
-# 4. Large file: tests partial send() and the write offset
-mkfile 10m www/big.bin            # macOS
-fallocate -l 10M www/big.bin      # Ubuntu
+4. Large file: tests partial send() and the write offset
+
+macOS
+
+```bash
+mkfile 10m www/big.bin
+```
+
+Ubuntu
+
+```bash
+fallocate -l 10M www/big.bin
+```
+
+```bash
 siege -b -c 20 -t 1M http://localhost:8080/big.bin
+```
 
-# 5. Endurance: "siege indefinitely" - stop with Ctrl+C
+5. Endurance: "siege indefinitely" - stop with Ctrl+C
+
+```bash
 siege -b -c 50 http://localhost:8080/
+```
 
-# Optional: POST
+Optional: POST
+
+```bash
 siege -c 5 -r 10 "http://localhost:8080/upload POST data=1"
 ```
-
 
 ## Monitoring the server
 
@@ -182,7 +432,6 @@ Run the server in one terminal, siege in a second, and the monitors below in a t
 | Memory and CPU | `top -pid $(pgrep webserv)` | `top -p $(pgrep webserv)` |
 | Zombie processes (CGI) | `while true; do ps -ef \| grep defunct \| grep -v grep; sleep 1; done` | `watch -n1 "ps -ef \| grep defunct \| grep -v grep"` |
 
-
 `ulimit -n` controls how many file descriptors one process may open. It works the same on macOS and Ubuntu.
 
 | Command | Effect |
@@ -190,12 +439,3 @@ Run the server in one terminal, siege in a second, and the monitors below in a t
 | `ulimit -n` | Show the current limit |
 | `ulimit -n 4096` | Set the limit for this terminal and the programs started from it |
 | `ulimit -Hn` | Show the hard limit; the soft limit cannot go above it |
-
-## different
-
-```bash
-curl -i 127.1.0.1:8080/cgi-bin/status_404.py
-curl -i 127.1.0.1:8080/cgi-bin/hello.py
-curl -i 127.1.0.1:8080/cgi-bin/no_headers.py
-curl -i 127.0.0.1:8080/cgi-bin/infinity_loop.py
-```
