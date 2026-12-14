@@ -157,7 +157,7 @@ InstructionList	Connection::EnterCgiState(Cgi& cgi, HttpRequest& request,const S
 
 	std::string	cookie;
 	if (s_info.is_new)
-		cookie = "session_id=" + s_info.id + "; Path=/";
+		cookie = "session_id=" + s_info.id + "; Path=/; HttpOnly";
 
 	state_ = StateCGI{posix::UniqueFd{cgi.pipe_read_fd()}, 
 						cgi.child_pid(),
@@ -177,7 +177,7 @@ InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_reques
 	HttpResponse	response(server_config_, LogCtx());
 
 	if (session_info.is_new)
-		response.AddCookie("session_id=" + session_info.id + "; Path=/");
+		response.AddCookie("session_id=" + session_info.id + "; Path=/; HttpOnly");
 
 	response.BuildResponse(routed_request);
 	instructions.AddFd(Action::WaitWritable, socket_.fd());
