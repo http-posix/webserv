@@ -1,12 +1,12 @@
 # Sends a page of the site as a file download.
-# Browser: /cgi-bin/download.py/about.html
+# Browser: /cgi-bin/get/download.py/about.html
 #   PATH_INFO -> which page to download (only pages from ALLOWED_PAGES)
 
 import os
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-SITE_DIR = os.path.join(SCRIPT_DIR, "..")	# www/
+SITE_DIR = os.path.join(SCRIPT_DIR, "..", "..") # www/
 ALLOWED_PAGES = {"index.html", "about.html"}
 
 
