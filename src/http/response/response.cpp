@@ -117,9 +117,9 @@ void HttpResponse::HandleAutoIndex(std::string file_path)
 	body_ += "</ul></body></html>\n";
 }
 
-std::string	HttpResponse::Serialize() const
+std::string	HttpResponse::Serialize(bool keep_alive) const
 {
-	std::string	result = "HTTP/1.0 " + std::to_string(status_code_)
+	std::string	result = "HTTP/1.1 " + std::to_string(status_code_)
 		+ " " + status_text_ + "\r\n";
 
 	for (const auto& [name, value] : headers_)
@@ -127,7 +127,10 @@ std::string	HttpResponse::Serialize() const
 	for (const std::string& cookie : cookies_)
 		result += "Set-Cookie: " + cookie + "\r\n";
 	result += "Content-Length: " + std::to_string(body_.size()) + "\r\n";
-	result += "Connection: close\r\n";
+	if (keep_alive)
+		result += "Connection: keep-alive\r\n";
+	else
+		result += "Connection: close\r\n";
 	result += "\r\n" + body_;
 	return (result);
 }
@@ -524,7 +527,7 @@ bool	HttpResponse::AddCgiHeader(const std::string& line){
 		cookies_.push_back(value);
 		return true;
 	}
-	if (lower_name == "content-length")
+	if (lower_name == "content-length" || lower_name == "connection")
 		return true;// Serialize() adds its own
 	if (lower_name != "status"){
 		headers_[name] = value;

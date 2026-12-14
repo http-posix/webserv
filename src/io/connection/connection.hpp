@@ -70,12 +70,14 @@ class Connection{
 		ConnInfo			conn_info_;
 		std::string			srv_id_;
 		const ServerConfig*	server_config_;
-		Clock::time_point	accepted_at_;
+		Clock::time_point	request_start_;
 		Clock::time_point	last_activity_;
 
 		ConnectionState		state_ = StateReading{};
-		HttpParser			http_parser_; // Not in StateReadable to keep buffer with 2 dif requests
+		HttpParser			http_parser_; // resets if keep-alive
 		SessionManager*		session_manager_;
+
+		bool			keep_alive_  = false;
 
 		// methods
 		InstructionList	ProcessCgiOutput(StateCGI& cgi);
@@ -93,5 +95,4 @@ class Connection{
 		InstructionList	HandleCompleteRequest();
 		InstructionList	HandleErrorResponse(int status_code);
 		SessionInfo		StartSession(const std::map<std::string, std::string>& headers);
-		//bool				keep_alive_ ;
 	};
