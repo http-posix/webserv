@@ -125,6 +125,10 @@ InstructionList	Connection::HandleCompleteRequest(){
 	const auto		cgi_req = router.TryGetCgiRequest();
 
 	keep_alive_ = WantsKeepAlive(request);
+	if (http_parser_.HasUnreadBytes()){
+		LOG_DEBUG("pipelined request discarded, closing after response", LogCtx());
+		keep_alive_ = false;
+	}
 
 	if (cgi_req != std::nullopt)
 		return HandleCgiRoute(request, *cgi_req, s_info);
