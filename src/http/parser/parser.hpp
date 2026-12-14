@@ -10,7 +10,8 @@ enum HttpParserState
 	NeedMoreData,
 	Complete,
 	InvalidRequest,
-	ContentLengthTooLarge
+	ContentLengthTooLarge,
+	HeaderTooLarge
 };
 
 class HttpParser
@@ -51,7 +52,8 @@ class HttpParser
 		bool chunked_;
 		ChunkState chunk_state_;
 		size_t chunk_size_;
-		LogContext log_ctx_;	// context of the Connection, for logs
+		LogContext log_ctx_; // context of the Connection, for logs
+		static constexpr size_t	kMaxHeaderSize = 8 * 1024;
 
 		int ParseRequestLine();
 		int ParseMethod(std::string str);
