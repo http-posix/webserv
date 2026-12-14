@@ -374,3 +374,17 @@ TEST_CASE("GetRequest passes the query string along") {
 	CHECK(req.query_ == "name=value");
 }
 
+TEST_CASE("Header section above max size") {
+	HttpParser p;
+	std::string big(9000, 'a');
+
+	p.Feed("GET / HTTP/1.1\r\n");
+	p.Feed(("X-Big: " + big).c_str());
+	CHECK(p.GetExternalState() == HeaderTooLarge);
+}
+
+TEST_CASE("Normal request still parses") {
+	HttpParser p;
+	p.Feed("GET / HTTP/1.1\r\nHost: x\r\n\r\n");
+	CHECK(p.GetExternalState() == Complete);
+}
