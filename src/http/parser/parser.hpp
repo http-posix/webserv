@@ -93,4 +93,5 @@ class HttpParser
 		std::string GetBody() const;
 		size_t GetBodyExpectedLength() const;
 		bool GetChunked() const;
+		void	Reset();
 };
