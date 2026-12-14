@@ -171,6 +171,8 @@ void	ConfigParser::createServerConfig()
 		}
 		else if (pos_.value == "hostname")
 		{
+			if (!server_config.hostname.empty())
+				THROW(ConfigException, "Duplicate hostname found in server");
 			server_config.hostname = join(collectUntil(";"));
 			if (server_config.hostname.empty())
 				THROW(ConfigException, "Empty 'hostname' directive.");
