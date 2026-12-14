@@ -136,20 +136,37 @@ def raw(parts, delay=0.0, timeout=TIMEOUT):
     Send raw bytes, possibly split into several send() calls with a pause
     between them. Needed for things http.client refuses to do: broken
     requests, a request arriving in pieces, etc.
-    Returns everything the server sent until it closed the connection.
+    Returns one full response. The server keeps HTTP/1.1 connections open,
+    so we can't wait for it to close.
     """
     with socket.create_connection((HOST, PORT), timeout=timeout) as s:
         for part in parts:
             s.sendall(part)
             if delay:
                 time.sleep(delay)
-        chunks = []
-        while True:
-            data = s.recv(65536)
-            if not data:
-                break
-            chunks.append(data)
-    return b"".join(chunks)
+        return read_response(s)
+
+
+def read_response(s):
+    """Read headers up to the blank line, then Content-Length bytes of body."""
+    data = b""
+    while b"\r\n\r\n" not in data:
+        chunk = s.recv(65536)
+        if not chunk:
+            return data                 # server closed before headers ended
+        data += chunk
+    head, _, body = data.partition(b"\r\n\r\n")
+    length = 0
+    for line in head.split(b"\r\n")[1:]:
+        name, _, value = line.partition(b":")
+        if name.strip().lower() == b"content-length":
+            length = int(value.strip())
+    while len(body) < length:
+        chunk = s.recv(65536)
+        if not chunk:
+            break
+        body += chunk
+    return head + b"\r\n\r\n" + body
 
 
 def status_of(raw_response):
@@ -681,6 +698,28 @@ def many_connections_do_not_leak_fds():
     time.sleep(0.3)
     after = open_fds()
     check(after <= before + 2, f"open fds grew from {before} to {after} after 100 requests")
+
+# ---- Keep-alive ---- #
+
+@test("KEEP-ALIVE", "two requests in one connection")
+def keep_alive_two_requests():
+    r"""curl -s -o /dev/null -o /dev/null -w '%{num_connects}\n' http://127.0.0.1:18080/ http://127.0.0.1:18080/   # 1, then 0"""
+    with socket.create_connection((HOST, PORT), timeout=TIMEOUT) as s:
+        for _ in range(2):
+            s.sendall(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            resp = read_response(s)
+            check_status(status_of(resp), 200)
+            check(b"Connection: keep-alive" in resp, "no Connection: keep-alive in response")
+
+
+@test("KEEP-ALIVE", "Connection: close -> server closes after response")
+def keep_alive_client_asks_close():
+    r"""curl -s -o /dev/null -o /dev/null -H "Connection: close" -w '%{num_connects}\n' http://127.0.0.1:18080/ http://127.0.0.1:18080/   # 1, then 1"""
+    with socket.create_connection((HOST, PORT), timeout=TIMEOUT) as s:
+        s.sendall(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        resp = read_response(s)
+        check_status(status_of(resp), 200)
+        check(s.recv(1) == b"", "server kept the connection open")
 
 # --------------------------------------------------------------------------- #
 #                               Server control                                #

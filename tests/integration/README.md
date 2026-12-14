@@ -400,6 +400,18 @@ lsof -p $(pgrep webserv) | wc -l     # before
 for i in $(seq 100); do curl -s -o /dev/null http://127.0.0.1:18080/; done
 lsof -p $(pgrep webserv) | wc -l     # after: about the same
 ```
+
+#### [KEEP-ALIVE] two requests in one connection
+
+```bash
+curl -s -o /dev/null -o /dev/null -w '%{num_connects}\n' http://127.0.0.1:18080/ http://127.0.0.1:18080/   # 1, then 0
+```
+
+#### [KEEP-ALIVE] Connection: close -> server closes after response
+
+```bash
+curl -s -o /dev/null -o /dev/null -H "Connection: close" -w '%{num_connects}\n' http://127.0.0.1:18080/ http://127.0.0.1:18080/   # 1, then 1
+```
 <!-- END GENERATED -->
 
 ## Adding a test
