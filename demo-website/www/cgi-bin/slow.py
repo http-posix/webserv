@@ -18,6 +18,11 @@ body = """<article>
 </table>
 <p>Compare the times with the other tab. If they overlap, the server did not wait.</p>
 <a role="button" href="/c10k-answer.html">Back to the card</a>
-</article>"""
+</article>
+<details class="hood" open><summary>Under the hood</summary><table>
+<tr><th>Request</th><td><code>GET /cgi-bin/slow.py</code> → <code>200</code> after 5 s,
+from pid <code>""" + str(os.getpid()) + """</code></td></tr>
+<tr><th>Back to the card</th><td><code>GET /c10k-answer.html</code> → <code>200</code></td></tr>
+</table></details>"""
 
 send_page("slow.py", body, 6, "/c10k-answer.html")

@@ -59,9 +59,10 @@ all day long.</p>
 ]) + """
 <a role="button" href="/first-server.html">Next card</a></article>
 <details class="hood" open><summary>Under the hood</summary><table>
-<tr><th>REMOTE_ADDR</th><td><code>""" + addr + """</code>, taken from <code>accept()</code> and turned into text by the server</td></tr>
-<tr><th>SERVER_PORT</th><td><code>""" + str(port) + """</code></td></tr>
-<tr><th>QUERY_STRING</th><td><code>""" + os.environ.get("QUERY_STRING", "") + """</code></td></tr>
+<tr><th>Request</th><td><code>GET /cgi-bin/byteorder.py?""" + os.environ.get("QUERY_STRING", "") + """</code> → <code>200</code>,
+the server passed <code>REMOTE_ADDR</code> and <code>SERVER_PORT</code> to the script</td></tr>
+<tr><th>Read more</th><td>external links to <code>www.rfc-editor.org</code> and <code>www.gutenberg.org</code>, in a new tab. The browser asks those servers directly: webserv is not involved</td></tr>
+<tr><th>Next card</th><td><code>GET /first-server.html</code> → <code>200</code></td></tr>
 </table></details>"""
 
 result = "right" if answer == "big" else "wrong"

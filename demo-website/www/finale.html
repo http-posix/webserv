@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/cgi-bin/finish.py">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/cgi-bin/finish.py">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 
 </header>
@@ -21,35 +21,77 @@
 <h2>That's the tour</h2>
 <p>You clicked through three decades of web servers, and every click was a real request
 with a real answer. Here is what you just tested, and how to test it again without a browser.</p>
-<p><small>One more thing: we have a <a href="/secret/">secret folder</a>. You can try.</small></p>
+<p><small>One more thing: want to look inside our <a href="/secret/">private folder</a>?</small></p>
 </article>
-<figure>
-<table>
-<thead><tr><th>Card</th><th>Feature</th><th>Expected</th><th>Try it</th></tr></thead>
-<tbody>
-<tr><td>–</td><td>index, MIME types</td><td><code>200</code></td><td><code>curl -i http://127.0.0.1:8080/</code></td></tr>
-<tr><td>1980</td><td>CGI environment</td><td><code>200</code></td><td><code>curl -s "http://127.0.0.1:8080/cgi-bin/byteorder.py?answer=big"</code></td></tr>
-<tr><td>1990</td><td>missing file, custom error page</td><td><code>404</code></td><td><code>curl -i http://127.0.0.1:8080/wrong/apache</code></td></tr>
-<tr><td>1990</td><td>redirect</td><td><code>302</code></td><td><code>curl -i http://127.0.0.1:8080/first-website</code></td></tr>
-<tr><td>1991</td><td>method not allowed in location</td><td><code>405</code></td><td><code>curl -i -X POST -d x http://127.0.0.1:8080/http09/answer.html</code></td></tr>
-<tr><td>1993</td><td>CGI with QUERY_STRING</td><td><code>200</code></td><td><code>curl -i "http://127.0.0.1:8080/cgi-bin/guess.py?year=2004"</code></td></tr>
-<tr><td>1993</td><td>Status header from the script</td><td><code>400</code></td><td><code>curl -i "http://127.0.0.1:8080/cgi-bin/guess.py?year=soon"</code></td></tr>
-<tr><td>1993</td><td>missing CGI interpreter</td><td><code>500</code></td><td><code>curl -i http://127.0.0.1:8080/cgi-bin/hello.rb</code></td></tr>
-<tr><td>1995</td><td>upload</td><td><code>201</code></td><td><code>curl -i -X POST -H "Content-Disposition: attachment; filename=patch.png" --data-binary @patch.png http://127.0.0.1:8080/upload</code></td></tr>
-<tr><td>1995</td><td>autoindex</td><td><code>200</code></td><td><code>curl -i http://127.0.0.1:8080/upload/</code></td></tr>
-<tr><td>1995</td><td>delete</td><td><code>204</code></td><td><code>curl -i -X DELETE http://127.0.0.1:8080/upload/patch.png</code></td></tr>
-<tr><td>1995</td><td>body too large</td><td><code>413</code></td><td><code>head -c 2000000 /dev/zero | tr '\0' a | curl -i -X POST --data-binary @- http://127.0.0.1:8080/upload</code></td></tr>
-<tr><td>1999</td><td>non-blocking CGI (about 5 s, not 10)</td><td><code>200</code></td><td><code>time (curl -s http://127.0.0.1:8080/cgi-bin/slow.py & curl -s http://127.0.0.1:8080/cgi-bin/slow.py & wait)</code></td></tr>
-<tr><td>1999</td><td>CGI timeout</td><td><code>504</code></td><td><code>curl -i http://127.0.0.1:8080/cgi-bin/loop.py</code></td></tr>
-<tr><td>1999</td><td>CGI crash</td><td><code>502</code></td><td><code>curl -i http://127.0.0.1:8080/cgi-bin/crash.py</code></td></tr>
-<tr><td>2009</td><td>header timeout</td><td><code>closed</code></td><td><code>(printf 'GET / HTTP/1.1\r\nHost: x\r\n'; while true; do printf 'X-a: b\r\n'; sleep 5; done) | nc 127.0.0.1 8080</code></td></tr>
-<tr><td>–</td><td>directory without index</td><td><code>403</code></td><td><code>curl -i http://127.0.0.1:8080/secret/</code></td></tr>
-<tr><td>–</td><td>load test</td><td><code>&gt;99.5%</code></td><td><code>siege -b -c 25 -t 30S http://127.0.0.1:8080/</code></td></tr>
-</tbody>
-</table>
-</figure>
+<article>
+<h2>Every test, with a command</h2>
+<h3>Start</h3>
+<p>index, MIME types → <code>200</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/</code></pre>
+<h3>1980 · Byte order</h3>
+<p>CGI environment → <code>200</code></p>
+<pre><code>curl -s "http://127.0.0.1:8090/cgi-bin/byteorder.py?answer=big"</code></pre>
+<h3>1990 · The first web server</h3>
+<p>missing file, custom error page → <code>404</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/wrong/apache</code></pre>
+<p>redirect → <code>302</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/first-website</code></pre>
+<h3>1991 · HTTP/0.9</h3>
+<p>method not allowed in location → <code>405</code></p>
+<pre><code>curl -i -X POST -d x http://127.0.0.1:8090/http09/answer.html</code></pre>
+<h3>1993 · CGI</h3>
+<p>CGI with QUERY_STRING → <code>200</code></p>
+<pre><code>curl -i "http://127.0.0.1:8090/cgi-bin/guess.py?year=2004"</code></pre>
+<p>Status header from the script → <code>400</code></p>
+<pre><code>curl -i "http://127.0.0.1:8090/cgi-bin/guess.py?year=soon"</code></pre>
+<p>missing CGI interpreter → <code>500</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/cgi-bin/hello.rb</code></pre>
+<h3>1995 · Apache</h3>
+<p>upload → <code>201</code></p>
+<pre><code>curl -i -X POST -H "Content-Disposition: attachment; filename=patch.txt" --data-binary "my first patch" http://127.0.0.1:8090/upload</code></pre>
+<p>autoindex → <code>200</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/upload/</code></pre>
+<p>delete → <code>204</code></p>
+<pre><code>curl -i -X DELETE http://127.0.0.1:8090/upload/patch.txt</code></pre>
+<p>body too large → <code>413</code></p>
+<pre><code>head -c 2000000 /dev/zero | tr '\0' a | curl -i -X POST --data-binary @- http://127.0.0.1:8090/upload</code></pre>
+<h3>1999 · The C10k problem</h3>
+<p>non-blocking CGI (about 5 s, not 10) → <code>200</code></p>
+<pre><code>time (curl -s http://127.0.0.1:8090/cgi-bin/slow.py & curl -s http://127.0.0.1:8090/cgi-bin/slow.py & wait)</code></pre>
+<p>CGI timeout → <code>504</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/cgi-bin/loop.py</code></pre>
+<p>CGI crash → <code>502</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/cgi-bin/crash.py</code></pre>
+<h3>2009 · Slowloris</h3>
+<p>header timeout → <code>closed</code></p>
+<pre><code>(printf 'GET / HTTP/1.1\r\nHost: x\r\n'; while true; do printf 'X-a: b\r\n'; sleep 5; done) | nc 127.0.0.1 8090</code></pre>
+<h3>Finish</h3>
+<p>cookies reach CGI as <code>HTTP_COOKIE</code> → <code>200</code></p>
+<pre><code>curl -i -b "q1995=right; q1999=wrong" http://127.0.0.1:8090/cgi-bin/finish.py</code></pre>
+<p>download: <code>PATH_INFO</code>, <code>Content-Disposition: attachment</code> → <code>200</code></p>
+<pre><code>curl -i -b "q1995=right" http://127.0.0.1:8090/cgi-bin/finish.py/results.txt</code></pre>
+<p>session: the same <code>session_id</code>, the request count grows → <code>200</code></p>
+<pre><code>curl -s -c jar.txt -o /dev/null http://127.0.0.1:8090/ &amp;&amp; curl -s -b jar.txt -o /dev/null http://127.0.0.1:8090/ &amp;&amp; curl -s -b jar.txt http://127.0.0.1:8090/cgi-bin/finish.py | grep "session table"</code></pre>
+<h3>Guestbook</h3>
+<p>CGI POST, the body on stdin → <code>201</code></p>
+<pre><code>curl -i -d "name=curl&amp;message=hello from the terminal" http://127.0.0.1:8090/cgi-bin/guestbook.py</code></pre>
+<h3>Extra</h3>
+<p>directory without index → <code>403</code></p>
+<pre><code>curl -i http://127.0.0.1:8090/secret/</code></pre>
+<p>load test → <code>&gt;99.5%</code></p>
+<pre><code>siege -b -c 25 -t 30S http://127.0.0.1:8090/</code></pre>
+</article>
 <a role="button" href="/cgi-bin/finish.py">Back to your score</a>
+<details class="hood" open>
+<summary>Under the hood</summary>
+<table>
+<tr><th>Request</th><td><code>GET /finale.html</code> → <code>200</code></td></tr>
+<tr><th>private folder</th><td><code>GET /secret/</code> → <code>403</code>: no index file and no
+<code>autoindex</code>, so the server may not list the folder</td></tr>
+<tr><th>Back to your score</th><td><code>GET /cgi-bin/finish.py</code> → <code>200</code>, a page made by a CGI script</td></tr>
+</table>
+</details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>

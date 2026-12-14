@@ -12,7 +12,7 @@
 <header>
 <nav>
 <ul><li><a class="brand" href="/"><img src="/logo-wave.png" alt="">webserv</a></li></ul>
-<ul><li><a href="/first-server.html">&larr; Back</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
+<ul><li><a href="/first-server.html">&larr; Back</a></li><li><a href="/cgi-bin/guestbook.py">Guestbook</a></li><li><a href="https://github.com/http-posix/webserv">GitHub</a></li></ul>
 </nav>
 <p class="cards"><a href="/byte-order.html">1980</a>
 <a href="/first-server.html" aria-current="page">1990</a>
@@ -36,8 +36,8 @@ readable from any machine.</p>
 <p>His boss wrote on the cover: <em>"Vague but exciting..."</em>. That was enough.
 By the end of 1990 there was a server, a browser and the first website.
 In 1993 CERN put the web in the public domain, and everyone could build on it for free.</p>
-<p>That first website is still online. <a href="/first-website">Visit it</a>:
-our server sends you there with a redirect.</p>
+<p>That first website is still online. Our server sends you there with a redirect.</p>
+<p class="answers"><a role="button" href="/first-website">Visit it</a></p>
 <h3>Read more</h3>
 <ul>
 <li><a href="https://www.w3.org/History/1989/proposal.html" target="_blank" rel="noopener">Tim Berners-Lee, Information Management: A Proposal (1989)</a></li>
@@ -57,13 +57,13 @@ function record(year, result) {
 <details class="hood" open>
 <summary>Under the hood</summary>
 <table>
-<tr><th>Request</th><td><code>GET /first-website</code></td></tr>
-<tr><th>Config</th><td><code>location /first-website &#123; return 302 http://info.cern.ch/…; &#125;</code></td></tr>
-<tr><th>Response</th><td><code>302 Found</code> with a <code>Location</code> header. The browser follows it on its own</td></tr>
+<tr><th>Request</th><td><code>GET /first-server-answer.html</code> → <code>200</code></td></tr>
+<tr><th>Visit it</th><td><code>GET /first-website</code> → <code>302</code> with <code>Location: http://info.cern.ch/…</code>, the browser follows it</td></tr>
+<tr><th>Read more</th><td>external links to <code>www.w3.org</code>, in a new tab. The browser asks those servers directly: webserv is not involved</td></tr>
+<tr><th>Next card</th><td><code>GET /http09.html</code> → <code>200</code></td></tr>
 </table>
-
 </details>
 </main>
-<footer>http-posix · Codam · one thread, one <code>poll()</code> loop · <a href="https://github.com/http-posix/webserv">source on GitHub</a></footer>
+<footer>http-posix · Codam · one thread, one <code>poll()</code> loop</footer>
 </body>
 </html>
