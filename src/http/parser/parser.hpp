@@ -94,4 +94,5 @@ class HttpParser
 		size_t GetBodyExpectedLength() const;
 		bool GetChunked() const;
 		void	Reset();
+		bool	HasUnreadBytes() const;
 };
