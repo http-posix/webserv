@@ -53,7 +53,7 @@ class HttpResponse
 		void BuildErrorResponse(int status_code);
 		HttpResponse(const ServerConfig* cfg, const LogContext& log_ctx) : srv_cfg_(cfg), log_ctx_(log_ctx){};
 		// Serializes the response into a raw HTTP/1.1 wire format string
-		std::string	Serialize() const;
+		std::string	Serialize(bool keep_alive) const;
 		bool BuildCgiResponse(const std::string& cgi_output);
 		void AddCookie(const std::string& value);
 };

@@ -8,6 +8,7 @@
 #include "http/http_status_code.hpp"
 #include "config/parser/parser.hpp"
 #include "utils/posix.hpp"
+#include "http/parser/utils.hpp"
 
 #include <cstdlib>
 #include <string>
@@ -17,6 +18,23 @@
 #include <cassert>
 #include <variant>
 #include <filesystem>
+
+/* ========================================================================== */
+/*                             Anonymous Namespace                            */
+/* ========================================================================== */
+
+namespace {
+	// HTTP/1.1 keeps the connection unless the client sends "Connection: close".
+	// HTTP/1.0 always closes.
+	bool	WantsKeepAlive(const HttpRequest& request){
+		if (request.version_ == "HTTP/1.1"){
+			auto	it = request.headers_.find("connection");
+			if (it == request.headers_.end() || http::ToLower(it->second) != "close")
+				return true;
+		}
+		return false;
+	}
+}
 
 /* ========================================================================== */
 /*                          Constructors & Destructors                        */
@@ -30,8 +48,8 @@ Connection::Connection(size_t conn_id, Socket socket, const ConnInfo& conn_info,
 		conn_info_(conn_info),
 		srv_id_(srv_id),
 		server_config_(&server_config),
-		accepted_at_(Clock::now()),
-		last_activity_(accepted_at_),
+		request_start_(Clock::now()),
+		last_activity_(request_start_),
 		state_(StateReading{}),
 		http_parser_(server_config.client_max_body_size, LogCtx()),
 		session_manager_(&session_manager)
@@ -106,6 +124,8 @@ InstructionList	Connection::HandleCompleteRequest(){
 	HttpRouter		router(request, server_config_, LogCtx());
 	const auto		cgi_req = router.TryGetCgiRequest();
 
+	keep_alive_ = WantsKeepAlive(request);
+
 	if (cgi_req != std::nullopt)
 		return HandleCgiRoute(request, *cgi_req, s_info);
 	return HandleStaticRoute(router.GetRoutedRequest(), s_info);
@@ -154,7 +174,7 @@ InstructionList	Connection::HandleStaticRoute(const RoutedRequest& routed_reques
 
 	response.BuildResponse(routed_request);
 	instructions.AddFd(Action::WaitWritable, socket_.fd());
-	state_ = StateWriting{response.Serialize(), 0};
+	state_ = StateWriting{response.Serialize(keep_alive_), 0};
 	LOG_DEBUG("request parsed", LogCtx());
 	return instructions;
 }
@@ -164,9 +184,10 @@ InstructionList Connection::HandleErrorResponse(int status_code)
 	InstructionList		instructions{};
 	HttpResponse		response(server_config_, LogCtx());
 
+	keep_alive_ = false;
 	response.BuildErrorResponse(status_code);
 	instructions.AddFd(Action::WaitWritable, socket_.fd());
-	state_ = StateWriting{response.Serialize(), 0};
+	state_ = StateWriting{response.Serialize(keep_alive_), 0};
 	LOG_DEBUG("error " + std::to_string(status_code), LogCtx());
 	return instructions;
 }
@@ -197,11 +218,16 @@ InstructionList	Connection::OnWritable(){
 				+ std::to_string(w.offset) + "/" + std::to_string(w.buffer.size()), LogCtx());
 
 	if (w.offset == w.buffer.size()){
-		LOG_DEBUG("response fully sent, closing", LogCtx());
-		instructions.AddFd(Action::CloseConnection, socket_.fd());
-		// when keep alive logic will be implemented
-		// state_ = StateReading{};
-		// instructions.Add(Action::WaitReadable, socket_.fd());
+		if (!keep_alive_){
+			LOG_DEBUG("response fully sent, closing", LogCtx());
+			instructions.AddFd(Action::CloseConnection, socket_.fd());
+			return instructions;
+		}
+		instructions.AddFd(Action::WaitReadable, socket_.fd());
+		http_parser_.Reset();
+		request_start_ = Clock::now();
+		state_ = StateReading{};
+		LOG_DEBUG("response fully sent, waiting for next request", LogCtx());
 	}
 	return instructions;
 }
@@ -330,7 +356,7 @@ InstructionList	Connection::ProcessCgiOutput(StateCGI& state_cgi){
 	}
 	if (!state_cgi.cookie.empty())
 		response.AddCookie(state_cgi.cookie);
-	state_ = StateWriting{response.Serialize(), 0};
+	state_ = StateWriting{response.Serialize(keep_alive_), 0};
 	last_activity_ = Clock::now();
 	return instructions;
 }
@@ -346,6 +372,7 @@ InstructionList	Connection::StopCgiIo(StateCGI& state_cgi){
 
 InstructionList	Connection::DiscardWhileCgi([[maybe_unused]]ssize_t recv_bytes){
 	LOG_DEBUG("data during cgi discarded, " + std::to_string(recv_bytes) + " bytes", LogCtx());
+	keep_alive_ = false; // we dropped client bytes -> answer with Connection: close
 	return {};
 }
 
@@ -356,7 +383,7 @@ InstructionList	Connection::AbortCgi(StateCGI& state_cgi, HttpStatusCode code){
 	instructions.AddPid(Action::KillChild, state_cgi.child_pid);
 
 	response.BuildErrorResponse(code);
-	state_ = StateWriting{response.Serialize(), 0};
+	state_ = StateWriting{response.Serialize(keep_alive_), 0};
 	last_activity_ = Clock::now();
 	return instructions;
 }
@@ -385,7 +412,7 @@ InstructionList	Connection::HandleReadTimeout(Clock::time_point now){
 	bool			idle = now - last_activity_ > kIdleTimeout;
 	bool			slow_headers = false;
 	
-	if (!http_parser_.HeadersComplete() && now - accepted_at_ > kHeaderTimeout)
+	if (!http_parser_.HeadersComplete() && now - request_start_ > kHeaderTimeout)
 		slow_headers = true;
 
 	if (idle || slow_headers){
