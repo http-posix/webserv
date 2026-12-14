@@ -699,6 +699,34 @@ def many_connections_do_not_leak_fds():
     after = open_fds()
     check(after <= before + 2, f"open fds grew from {before} to {after} after 100 requests")
 
+@test("ROBUST", "headers over 8 KB → 431, no wait for timeout")
+def headers_too_large_is_431():
+    r"""
+    (printf 'GET / HTTP/1.1\r\nHost: localhost\r\nX-Big: '; head -c 9000 /dev/zero | tr '\0' a; sleep 1) | nc 127.0.0.1 18080    # 431
+    (printf 'GET /'; head -c 9000 /dev/zero | tr '\0' a; sleep 1) | nc 127.0.0.1 18080                                        # 431
+    """
+    # kMaxHeaderSize is 8 KB in parser.hpp. No final \r\n\r\n on purpose:
+    # without the limit the server would wait for the 60 s header timeout.
+    # ~9 KB, not more: the server reads all of it before it closes, so the
+    # close does not turn into a TCP reset that would hide the response.
+    cases = {
+        "big header":       b"GET / HTTP/1.1\r\nHost: localhost\r\nX-Big: " + b"a" * 9000,
+        "big request line": b"GET /" + b"a" * 9000,
+    }
+    for name, req in cases.items():
+        start = time.time()
+        resp = raw([req], timeout=3)
+        elapsed = time.time() - start
+        check(status_of(resp) == 431, f"{name}: expected 431, got {status_of(resp)}")
+        check(elapsed < 1.0, f"{name}: answer took {elapsed:.1f} s, looks like a timeout, not the limit")
+
+
+@test("ROBUST", "headers just under 8 KB still work")
+def headers_under_limit_are_fine():
+    r"""curl -i -H "X-Big: $(head -c 7000 /dev/zero | tr '\0' a)" http://127.0.0.1:18080/     # 200"""
+    status, _, _ = request("GET", "/", headers={"X-Big": "a" * 7000})
+    check_status(status, 200)
+
 # ---- Keep-alive ---- #
 
 @test("KEEP-ALIVE", "two requests in one connection")

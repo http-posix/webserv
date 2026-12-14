@@ -401,6 +401,19 @@ for i in $(seq 100); do curl -s -o /dev/null http://127.0.0.1:18080/; done
 lsof -p $(pgrep webserv) | wc -l     # after: about the same
 ```
 
+#### [ROBUST] headers over 8 KB → 431, no wait for timeout
+
+```bash
+(printf 'GET / HTTP/1.1\r\nHost: localhost\r\nX-Big: '; head -c 9000 /dev/zero | tr '\0' a; sleep 1) | nc 127.0.0.1 18080    # 431
+(printf 'GET /'; head -c 9000 /dev/zero | tr '\0' a; sleep 1) | nc 127.0.0.1 18080                                        # 431
+```
+
+#### [ROBUST] headers just under 8 KB still work
+
+```bash
+curl -i -H "X-Big: $(head -c 7000 /dev/zero | tr '\0' a)" http://127.0.0.1:18080/     # 200
+```
+
 #### [KEEP-ALIVE] two requests in one connection
 
 ```bash
