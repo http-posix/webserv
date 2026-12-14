@@ -357,6 +357,14 @@ int HttpParser::ParseHeaders()
 		chunk_state_ = ChunkSize;
 		chunk_size_ = 0;
 	}
+	// No Content-Length and not chunked: the request has no body (RFC 9112 6.3, item 7)
+	if (!chunked_ && headers_.find("content-length") == headers_.end())
+	{
+		body_.clear();
+		external_state_ = Complete;
+		state_ = Done;
+		return (0);
+	}
 	state_ = Body;
 	return (0);
 }
@@ -371,13 +379,13 @@ int HttpParser::ParseBody()
 	{
 		return (-1);
 	}
-	if (input_buffer_.size() > body_expected_len_)
-	{
-		LOG_DEBUG("(Invalid Request): Body of request bigger than Expected Length!", log_ctx_);
-		state_ = Error;
-		external_state_ = InvalidRequest;
-		return (-1);
-	}
+	// if (input_buffer_.size() > body_expected_len_)
+	// {
+	// 	LOG_DEBUG("(Invalid Request): Body of request bigger than Expected Length!", log_ctx_);
+	// 	state_ = Error;
+	// 	external_state_ = InvalidRequest;
+	// 	return (-1);
+	// }
 	body_ = input_buffer_.substr(0, body_expected_len_);
 	input_buffer_ = input_buffer_.substr(body_expected_len_);
 	external_state_ = Complete;
@@ -637,4 +645,9 @@ bool	HttpParser::HeadersComplete() const{
 // Body limit and log context stay, everything else starts over.
 void	HttpParser::Reset(){
 	*this = HttpParser(client_max_body_size_, log_ctx_);
+}
+
+// Bytes after a complete request: the start of a pipelined request.
+bool	HttpParser::HasUnreadBytes() const{
+	return !input_buffer_.empty();
 }
