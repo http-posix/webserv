@@ -117,6 +117,12 @@ HttpParserState HttpParser::Feed(const char *str, size_t length)
 				break ;
 		}
 	}
+	if ((state_ == RequestLine || state_ == Header) && input_buffer_.size() > kMaxHeaderSize)
+	{
+		LOG_DEBUG("Header section larger than allowed max", log_ctx_);
+		state_ = Error;
+		external_state_ = HeaderTooLarge;
+	}
 	return (external_state_);
 }
 

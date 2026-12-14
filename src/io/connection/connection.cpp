@@ -114,6 +114,9 @@ InstructionList Connection::ProcessReceivedBytes(const char* buf, size_t length)
 		case HttpParserState::ContentLengthTooLarge:
 			instructions = HandleErrorResponse(PayloadTooLarge);
 			break;
+		case HttpParserState::HeaderTooLarge:
+			instructions = HandleErrorResponse(RequestHeaderFieldsTooLarge);
+			break;
 	}
 	return instructions;
 }
