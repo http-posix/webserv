@@ -73,3 +73,7 @@ tests/integration/tmp_upload/
 tests/integration/webserv.log
 tests/integration/www/generated/
 www/cgi-bin/post/data/
+__pycache__/
+demo-website/guestbook.txt
+demo-website/uploads/*
+!demo-website/uploads/.gitkeep
