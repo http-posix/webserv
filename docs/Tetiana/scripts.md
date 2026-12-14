@@ -24,6 +24,9 @@ Interpreters (set in the config, `cgi <extension> <interpreter>`):
 | [get/print.py](#wwwcgi-bingetprintpy) | CGI environment variables |
 | [get/query_basic.py](#wwwcgi-bingetquery_basicpy) | query string parsing |
 | [get/query_greeting.py](#wwwcgi-bingetquery_greetingpy) | query string → HTML page |
+| [get/download.py](#wwwcgi-bingetdownloadpy) | PATH_INFO, file download |
+| [get/path_info.py](#wwwcgi-bingetpath_infopy) | PATH_INFO, SCRIPT_NAME, QUERY_STRING |
+| [get/cookies.py](#wwwcgi-bingetcookiespy) | Set-Cookie from script, session variables |
 | [get/status_404.py](#wwwcgi-bingetstatus_404py) | Status header from script |
 | [get/sleep.py](#wwwcgi-bingetsleeppy) | slow script within timeout |
 | [get/almost_too_big.py](#wwwcgi-bingetalmost_too_bigpy) | output just below the output limit |
@@ -88,6 +91,64 @@ Interpreters (set in the config, `cgi <extension> <interpreter>`):
 > # <h1>Hallo, Tetiana!</h1><p>one of 3 Dutch phrases, picked again on each request</p>
 > ```
 > Browser: open the URL above.
+
+### www/cgi-bin/get/download.py
+> Sends a page as a download. PATH_INFO picks the page: `index.html` or `about.html`.
+> ```bash
+> curl -i http://127.0.0.1:8080/cgi-bin/get/download.py/about.html
+> ```
+> ```bash
+> # 200 OK
+> # header: Content-Disposition: attachment; filename="about.html"
+> ```
+> Browser: open the URL above, or click "Download this page" on /about.html.
+
+### www/cgi-bin/get/path_info.py
+> Prints SCRIPT_NAME, PATH_INFO and QUERY_STRING set by the server.
+> ```bash
+> curl -s "http://127.0.0.1:8080/cgi-bin/get/path_info.py/extra/path?name=value"
+> ```
+> ```bash
+> # PATH_INFO = /extra/path
+> # SCRIPT_NAME = /cgi-bin/get/path_info.py
+> # QUERY_STRING = name=value
+> ```
+
+### www/cgi-bin/get/cookies.py
+> Sets two cookies of its own (`theme`, `lang`) and prints the cookie and session variables from the server.
+> Tests that the script's `Set-Cookie` headers reach the client next to the server's `session_id` cookie (several `Set-Cookie` in one response).
+> ```bash
+> curl -i -c jar.txt http://127.0.0.1:8080/cgi-bin/get/cookies.py
+> ```
+> ```bash
+> # Set-Cookie: session_id=<32 hex>; Path=/; HttpOnly
+> # Set-Cookie: theme=dark; Path=/
+> # Set-Cookie: lang=uk; Path=/
+> # HTTP_COOKIE=
+> # SESSION_ID=<id>
+> # SESSION_REQUEST_COUNT=1
+> # SESSION_CREATED=<HH:MM:SS>
+> ```
+> Second request with the saved cookies:
+> ```bash
+> curl -i -b jar.txt -c jar.txt http://127.0.0.1:8080/cgi-bin/get/cookies.py
+> ```
+> ```bash
+> # no new session_id cookie, only theme and lang
+> # HTTP_COOKIE=session_id=<id>; theme=dark; lang=uk
+> # SESSION_ID=<same id>
+> # SESSION_REQUEST_COUNT=2
+> ```
+> The same in one command, without a file: `-b ""` turns on curl's cookie engine, so the second URL gets the cookies from the first answer.
+> ```bash
+> curl -s -b "" http://127.0.0.1:8080/cgi-bin/get/cookies.py http://127.0.0.1:8080/cgi-bin/get/cookies.py
+> ```
+> ```bash
+> # first answer:  SESSION_REQUEST_COUNT=1, HTTP_COOKIE=
+> # second answer: same SESSION_ID, SESSION_REQUEST_COUNT=2, HTTP_COOKIE=session_id=<id>; theme=dark; lang=uk
+> ```
+> Without `-b` curl sends no cookies, so every call starts a new session (SESSION_REQUEST_COUNT stays 1).
+> Browser: open the URL above and reload, SESSION_REQUEST_COUNT grows by 1.
 
 ### www/cgi-bin/get/status_404.py
 > Sets the response status with a `Status: 404 Not Found` header.
