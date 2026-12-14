@@ -721,6 +721,69 @@ def keep_alive_client_asks_close():
         check_status(status_of(resp), 200)
         check(s.recv(1) == b"", "server kept the connection open")
 
+def pipelined(first):
+    """
+    Send `first` and a GET right after it in one send() (pipelining).
+    Returns the response to `first` and whether the server closed the connection.
+    """
+    second = b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    with socket.create_connection((HOST, PORT), timeout=TIMEOUT) as s:
+        s.sendall(first + second)
+        resp = read_response(s)
+        try:
+            closed = s.recv(1) == b""
+        except socket.timeout:
+            closed = False
+    return resp, closed
+
+
+@test("KEEP-ALIVE", "no body + next request in one packet -> 200, then close")
+def pipelined_no_body():
+    r"""(printf 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\nGET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 3) | nc 127.0.0.1 18080   # one 200, Connection: close"""
+    resp, closed = pipelined(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+    check_status(status_of(resp), 200)
+    check(b"Connection: close" in resp, "no Connection: close after pipelined request")
+    check(closed, "server kept the connection open")
+
+
+@test("KEEP-ALIVE", "Content-Length body + next request in one packet -> 200, then close")
+def pipelined_content_length():
+    r"""(printf 'POST /cgi-bin/echo_body.py HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\nhelloGET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 3) | nc 127.0.0.1 18080   # one 200, Connection: close"""
+    payload = b"hello"
+    first = (b"POST /cgi-bin/echo_body.py HTTP/1.1\r\nHost: localhost\r\n"
+             b"Content-Length: 5\r\n\r\n" + payload)
+    resp, closed = pipelined(first)
+    check_status(status_of(resp), 200)
+    check(sha256(payload).encode() in resp, "script got a different body")
+    check(b"Connection: close" in resp, "no Connection: close after pipelined request")
+    check(closed, "server kept the connection open")
+
+
+@test("KEEP-ALIVE", "chunked body + next request in one packet -> 200, then close")
+def pipelined_chunked():
+    r"""(printf 'POST /cgi-bin/echo_body.py HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\nGET / HTTP/1.1\r\nHost: localhost\r\n\r\n'; sleep 3) | nc 127.0.0.1 18080   # one 200, Connection: close"""
+    payload = b"hello"
+    first = (b"POST /cgi-bin/echo_body.py HTTP/1.1\r\nHost: localhost\r\n"
+             b"Transfer-Encoding: chunked\r\n\r\n"
+             b"5\r\nhello\r\n0\r\n\r\n")
+    resp, closed = pipelined(first)
+    check_status(status_of(resp), 200)
+    check(sha256(payload).encode() in resp, "chunks were not glued together correctly")
+    check(b"Connection: close" in resp, "no Connection: close after pipelined request")
+    check(closed, "server kept the connection open")
+
+
+@test("KEEP-ALIVE", "Content-Length and chunked together -> 400, then close")
+def content_length_and_chunked():
+    r"""(printf 'POST /cgi-bin/echo_body.py HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n'; sleep 3) | nc 127.0.0.1 18080   # 400, Connection: close"""
+    first = (b"POST /cgi-bin/echo_body.py HTTP/1.1\r\nHost: localhost\r\n"
+             b"Content-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n"
+             b"5\r\nhello\r\n0\r\n\r\n")
+    resp, closed = pipelined(first)
+    check_status(status_of(resp), 400)
+    check(b"Connection: close" in resp, "no Connection: close after 400")
+    check(closed, "server kept the connection open")
+
 # --------------------------------------------------------------------------- #
 #                               Server control                                #
 # --------------------------------------------------------------------------- #
