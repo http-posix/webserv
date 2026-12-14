@@ -632,3 +632,9 @@ bool HttpParser::GetChunked() const
 bool	HttpParser::HeadersComplete() const{
 	return state_ == Body || state_ == Done;
 }
+
+// Ready for the next request on the same connection (keep-alive).
+// Body limit and log context stay, everything else starts over.
+void	HttpParser::Reset(){
+	*this = HttpParser(client_max_body_size_, log_ctx_);
+}
