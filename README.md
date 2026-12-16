@@ -1,7 +1,8 @@
 # webserv
 
-A from-scratch HTTP/1.1 web server written in C++17, built as part of the 42
-School curriculum.
+*This project has been created as part of the 42 curriculum by tchernia and zivanov*
+
+**A from-scratch HTTP/1.1 web server written in C++17.**
 
 ## Description
 
@@ -33,30 +34,6 @@ misbehaving client or CGI script does not block the rest of the server.
 - Built-in logger with release/debug modes
 - Unit tests, integration tests against the real binary, and CI
 - Architecture Decision Records (ADRs) documenting the main technical choices
-
-## Project structure
-
-```
-src/
-	 main.cpp         # Entry point: signal setup and top-level error handling
-	 app/             # Application startup and server orchestration
-	 config/          # Configuration tokenizer and parser
-	 http/            # HTTP parsing, routing, requests, responses, sessions
-	 io/              # Sockets, connections, poll event loop, signals
-	 cgi/             # CGI process execution and environment
-	 utils/           # Logger, exceptions, POSIX helpers
-
-adr/                 # Architecture Decision Records
-config/              # Example configuration files and configuration manual
-docs/                # Notes, conventions, and background material
-error_pages/         # Default error pages
-tests/               # Unit tests and integration tests
-www/                 # Example website, CGI scripts, and upload targets
-```
-
-The code is organized one module per folder, inside `src/`. Include paths are
-relative to `src/`. See [docs/PROJECT_CONVENTIONS.md](docs/PROJECT_CONVENTIONS.md)
-for naming, formatting, and structure rules.
 
 ## Instructions
 
@@ -125,70 +102,6 @@ Integration tests use their own configuration and fixtures under
 `tests/integration/`. See
 [tests/integration/README.md](tests/integration/README.md) for details.
 
-## Configuration
-
-The configuration syntax is inspired by nginx: directives end with `;`, blocks
-are wrapped in `{ }`, and `#` starts a comment. A minimal configuration:
-
-```nginx
-server
-{
-    hostname 127.0.0.1;
-    listen 8080;
-    root www;
-    index index.html;
-
-    client_max_body_size 1mb;
-    error_page 404 error_pages/404.html;
-
-    location /upload
-    {
-        methods POST DELETE;
-        upload_enable on;
-        upload_store www/temp/;
-    }
-
-    location /cgi-bin
-    {
-        methods GET POST;
-        cgi .py /usr/bin/python3;
-    }
-}
-```
-
-Supported directives include `hostname`, `listen`, `root`, `index`,
-`error_page`, `client_max_body_size`, `methods`, `return`, `autoindex`,
-`upload_enable`, `upload_store`, and `cgi`. See
-[config/README.md](config/README.md) for the full configuration manual and
-example files.
-
-## Usage examples
-
-With the server running on `127.0.0.1:8080`:
-
-```bash
-# Serve the index page
-curl -i http://127.0.0.1:8080/
-
-# Trigger a custom 404 page
-curl -i http://127.0.0.1:8080/does-not-exist.html
-
-# Follow the configured redirect
-curl -i http://127.0.0.1:8080/google
-
-# Upload a file
-curl -i -X POST \
-  -H 'Content-Disposition: attachment; filename="hello.txt"' \
-  --data-binary @hello.txt \
-  http://127.0.0.1:8080/upload
-
-# Delete an uploaded file
-curl -i -X DELETE http://127.0.0.1:8080/delete/hello.txt
-
-# Run a CGI script
-curl -i "http://127.0.0.1:8080/cgi-bin/get/hello.py?name=webserv"
-```
-
 ## Documentation
 
 - [config/README.md](config/README.md) - configuration syntax and directives
@@ -220,6 +133,7 @@ Classic references used while designing and implementing the project:
 - [RFC 6265: HTTP State Management Mechanism (Cookies)](https://www.rfc-editor.org/rfc/rfc6265)
 - [MDN: HTTP documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP)
 - [RFC 6266: Content-Disposition in HTTP](https://www.rfc-editor.org/rfc/rfc6266)
+- [httpmemes](https://httpmemes.com/)
 
 **Network programming and I/O**
 
@@ -244,32 +158,22 @@ Classic references used while designing and implementing the project:
 - [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html)
 - [learncpp.com](https://www.learncpp.com/)
 
-A longer, annotated list is kept in [docs/Tetiana/articles.md](docs/Tetiana/articles.md).
+**Parsing**
+- [Finite State Machine](https://en.wikipedia.org/wiki/Finite-state_machine)
+- [Tokenizer](https://nan.fyi/tokenizer)
 
-## AI usage
+### AI usage
 
-AI assistants were used as a supporting development tool. In the interest of
-transparency, this section documents where AI was involved and which parts of
-the project were affected.
-
-> **Note:** adjust the entries below to reflect the team's actual usage before
-> submitting the project. Remove anything that does not apply.
+AI assistants were heavily used as a supporting development tool. 
 
 | Task | Where AI was used | How the result was handled |
 |---|---|---|
-| Learning concepts | Explaining HTTP/1.1, CGI, `poll`, sockets, and session handling | Used as a starting point for reading the RFCs and reference material |
+| Learning concepts | Explaining HTTP/1.1, CGI, `poll`, sockets, and session handling, Socratic dialogue | Used as a starting point for reading the RFCs and reference material |
 | Design discussions | Comparing approaches for the event loop, parser states, and config structures | Decisions and trade-offs recorded in `adr/` after team review |
-| Debugging | Analyzing compiler errors, `poll` edge cases, and CGI process issues | Fixes were understood, tested, and adapted by the author of the code |
-| Tests | Drafting unit test cases and integration test scenarios | Reviewed and run locally and in CI |
-| Documentation | Drafting parts of the README, ADRs, and code comments | Reviewed and edited for accuracy by the team |
+| Debugging | structural analysis and CGI process issues | Fixes were suggested, understood, tested, and adapted by the author of the code |
+| Tests | Drafting unit test cases and integration test scenarios | Reviewed, edited and run locally and in CI |
+| Documentation | Drafts/templates, refactoring/prettifying, translating  | Reviewed and potentially edited for accuracy by the team |
 | Code review | Spotting edge cases and suggesting simplifications | Accepted only after the team verified the behavior |
 
-AI was **not** used to replace the team's understanding of the code: all
-generated or suggested code was reviewed, tested, and adapted before being
-merged. The architectural decisions and their justifications are recorded in
-[adr/](adr/).
-
-## License
-
-This project was created for educational purposes as part of the 42 School
-curriculum.
+AI was **not** used to (completely) replace the team's understanding of the code: all code has been reviewed, tested, and adapted by humans before being
+merged. For architectural decisions and their justifications see [adr/](adr/).
