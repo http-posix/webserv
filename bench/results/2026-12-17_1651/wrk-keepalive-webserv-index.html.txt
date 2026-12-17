@@ -1,0 +1,13 @@
+Running 20s test @ http://localhost:8080/index.html
+  2 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     1.77ms  149.86us  18.56ms   96.54%
+    Req/Sec    14.15k   652.89    26.57k    98.25%
+  Latency Distribution
+     50%    1.77ms
+     75%    1.78ms
+     90%    1.80ms
+     99%    2.06ms
+  564553 requests in 20.10s, 609.47MB read
+Requests/sec:  28087.45
+Transfer/sec:     30.32MB
