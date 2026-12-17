@@ -18,6 +18,7 @@
 #include <cassert>
 #include <variant>
 #include <filesystem>
+#include <cerrno>
 
 /* ========================================================================== */
 /*                             Anonymous Namespace                            */
@@ -68,7 +69,7 @@ InstructionList	Connection::OnReadable(){
 	ssize_t recv_bytes = ::recv(socket_.fd(), buf, kBufSize - 1, 0);
 
 	if (recv_bytes < 0){
-		LOG_WARN("recv failed, closing", LogCtx());
+		LOG_WARN(std::string("recv failed, closing") + " errno: " + std::string(strerror(errno)), LogCtx());
 		instructions.AddFd(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
@@ -214,7 +215,7 @@ InstructionList	Connection::OnWritable(){
 	{
 		// Track an error
 		// can't use errno, so just close conenction
-		LOG_WARN("send failed, closing", LogCtx());
+		LOG_WARN(std::string("send failed, closing") + " errno: " + std::string(strerror(errno)), LogCtx());
 		instructions.AddFd(Action::CloseConnection, socket_.fd());
 		return instructions;
 	}
