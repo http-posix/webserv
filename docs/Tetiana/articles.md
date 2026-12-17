@@ -116,3 +116,7 @@
 - cybersecurity
 	- [Slowloris](https://www.cloudflare.com/learning/ddos/ddos-attack-tools/slowloris/)
 	- [httppoxy - cgi vulnerability](https://httpoxy.org/)
+
+- benchmarks
+	- [Benchmark and the Page Cache](https://distributed-systems-engineer.pages.dev/db-01-storage-primitives/steps/03-benchmark-and-pagecache)
+	- [42-webserv-tester](https://github.com/w-s-y-o/42-webserv-tester)
