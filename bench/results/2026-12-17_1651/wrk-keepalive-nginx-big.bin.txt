@@ -1,0 +1,13 @@
+Running 1m test @ http://localhost:8081/bench/big.bin
+  2 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    77.72ms   18.91ms 384.33ms   93.40%
+    Req/Sec   324.80     45.75   420.00     72.79%
+  Latency Distribution
+     50%   73.77ms
+     75%   78.15ms
+     90%   88.40ms
+     99%  172.56ms
+  38823 requests in 1.00m, 379.16GB read
+Requests/sec:    646.78
+Transfer/sec:      6.32GB
