@@ -77,3 +77,7 @@ __pycache__/
 demo-website/guestbook.txt
 demo-website/uploads/*
 !demo-website/uploads/.gitkeep
+
+# benchmark: generated test file and machine info
+www/bench/big.bin
+bench/results/*/env.txt
