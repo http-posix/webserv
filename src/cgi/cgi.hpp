@@ -45,7 +45,6 @@ class Cgi{
 		int					pipe_write_fd() const noexcept;
 
 	private:
-		static constexpr int	kAssumedMaxFds = 1024;
 		static constexpr int	kReadEnd = 0;
 		static constexpr int	kWriteEnd = 1;
 

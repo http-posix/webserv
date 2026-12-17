@@ -1,5 +1,6 @@
 #include "io/event_loop/poll_manager.hpp"
 #include "utils/logger/logger.hpp"
+#include "utils/posix.hpp"
 
 /* ========================================================================== */
 /*                             Anonymous Namespace                            */
@@ -27,12 +28,12 @@ namespace {
 /* ========================================================================== */
 
 // sequential memory reservation to avoid resizing
-// value of kInitialCapacity needs to be revisit when EventLoop starts running
+// value of posix::kAssumedMaxFds) needs to be revisit when EventLoop starts running
 // 	poll_fds_.reserve(1024);  Check exception types + 
 // 	If an exception is thrown, this function has no effect 
 // (strong exception guarantee)
 PollManager::PollManager(){
-	poll_fds_.reserve(kInitialCapacity);
+	poll_fds_.reserve(posix::kAssumedMaxFds);
 }
 
 /* ========================================================================== */

@@ -78,6 +78,7 @@ EventLoop::EventLoop(std::vector<Server>&& listeners):
 	listeners_(std::move(listeners)),
 	size_listeners_(listeners_.size())
 {
+	connections_.reserve(posix::kAssumedMaxFds);
 	for (size_t i = 0; i < size_listeners_; i++){
 		pm_.Watch(listeners_[i].fd(), POLLIN);
 	}
