@@ -34,7 +34,6 @@ class PollManager{
 		const std::vector<pollfd>&	poll_fds() const noexcept;
 	
 	private:
-		static constexpr size_t			kInitialCapacity = 1024;
 		std::vector<struct pollfd>		poll_fds_;
 
 		// methods

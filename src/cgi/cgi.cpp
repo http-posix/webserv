@@ -134,7 +134,7 @@ void	Cgi::ClosePipeFds(std::array<int, 2>& fds){
 }
 
 void	Cgi::CloseInheritedFds(){
-	for (int fd = 3; fd < kAssumedMaxFds; fd++)
+	for (int fd = 3; fd < posix::kAssumedMaxFds; fd++)
 		::close(fd);
 }
 

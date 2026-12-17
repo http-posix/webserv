@@ -12,6 +12,7 @@ namespace posix {
 	inline constexpr pid_t	kForkChild = 0;
 	inline constexpr int	kSyscallError = -1;
 	inline constexpr int	kSuccess = 0;
+	inline constexpr int	kAssumedMaxFds = 1024; // usual ulimit -n on Linux, not a POSIX value
 
 	bool	SetNonBlockingMode(int fd, const std::string& fd_type, const std::string& ctx="");
 	void	CloseFd(int& fd) noexcept;
