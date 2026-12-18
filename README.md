@@ -1,8 +1,23 @@
+*This project has been created as part of the 42 curriculum by tchernia, zivanov.*
+
 # webserv
 
-*This project has been created as part of the 42 curriculum by tchernia and zivanov*
-
 **A from-scratch HTTP/1.1 web server written in C++17.**
+
+## Contents
+
+- [Description](#description)
+  - [Main features](#main-features)
+- [Instructions](#instructions)
+  - [Requirements](#requirements)
+  - [Compilation](#compilation)
+  - [Execution](#execution)
+  - [Tests](#tests)
+- [Protection](#protection)
+- [Team and ownership](#team-and-ownership)
+- [Documentation](#documentation)
+- [Resources](#resources)
+  - [How we used AI](#how-we-used-ai)
 
 ## Description
 
@@ -18,22 +33,12 @@ misbehaving client or CGI script does not block the rest of the server.
 
 ### Main features
 
-- HTTP/1.1 request parsing: request line, headers, `Content-Length` and
-  chunked request bodies, query strings, and `PATH_INFO`
-- Multiple `server` blocks and virtual hosts in one process
-- nginx-inspired configuration with `server` and `location` blocks
-- Static file serving with configurable `root` and `index`
-- `GET`, `POST`, and `DELETE` methods, configurable per location
-- File uploads (`POST`) and file deletion (`DELETE`) with size limits
-- CGI/1.1 execution with per-extension interpreters (Python, Bash, ...)
-- Redirects (`return`), custom error pages (`error_page`), autoindex
-- Cookie-based sessions with LRU eviction
-- Request body limits (`client_max_body_size`, `413`)
-- Path traversal protection, malformed request handling (`400`), and
-  configurable timeouts for CGI processes (`504`)
-- Built-in logger with release/debug modes
-- Unit tests, integration tests against the real binary, and CI
-- Architecture Decision Records (ADRs) documenting the main technical choices
+- `GET`, `POST` (file upload) and `DELETE`, allowed per location
+- Autoindex, redirects, custom error pages
+- Keep-alive: sequential requests over one connection
+- `Content-Length` and chunked request bodies
+- CGI with any interpreter installed on the machine, set in the config by file extension. Running scripts by shebang is not supported
+- Cookies and sessions
 
 ## Instructions
 
@@ -42,7 +47,7 @@ misbehaving client or CGI script does not block the rest of the server.
 - A POSIX system (Linux or macOS)
 - A C++17 compiler (`c++`, `g++`, or `clang++`)
 - GNU Make
-- Python 3 (only for the integration test runner; standard library only)
+- Python 3 (for the CGI scripts and the integration test runner; standard library only)
 
 No external libraries are required.
 
@@ -88,6 +93,14 @@ Examples:
 The default configuration starts two servers on `127.0.0.1:8080` and
 `127.1.0.1:8080` and serves the `www/` directory.
 
+On macOS only `127.0.0.1` works by default. To use any other local address (like `127.1.0.1`), add it first:
+
+```bash
+sudo ifconfig lo0 alias 127.1.0.1 up
+```
+
+The address is removed after a restart, so you need to add it again.
+
 ### Tests
 
 ```bash
@@ -102,13 +115,23 @@ Integration tests use their own configuration and fixtures under
 `tests/integration/`. See
 [tests/integration/README.md](tests/integration/README.md) for details.
 
-## Documentation
+## Protection
 
-- [config/README.md](config/README.md) - configuration syntax and directives
-- [adr/README.md](adr/README.md) - architecture decision records
-- [docs/PROJECT_CONVENTIONS.md](docs/PROJECT_CONVENTIONS.md) - coding standards
-- [tests/integration/README.md](tests/integration/README.md) - integration tests
-- [docs/](docs/) - background notes on HTTP, CGI, sockets, and testing
+We also thought about how a client or a script could block or overload the server:
+
+| Problem | What the server does | Controlled by |
+|---|---|---|
+| Client sends headers too slowly (Slowloris) | closes the connection | `kHeaderTimeout` |
+| Client stops sending or reading | closes the connection | `kIdleTimeout` |
+| Headers are too big | `431` | `kMaxHeaderSize` |
+| Body is too big | `413` | `client_max_body_size` in the config |
+| CGI script hangs | stops the script, `504` | `kCgiTimeout` |
+| CGI script sends too much output | stops the script, `502` | `kMaxCgiOutput` |
+| Path with `..` in URL or upload filename | `403` | `HasDotDotSegment()` in the router |
+
+A slow client is not a problem: while data keeps moving, the connection stays open.
+
+You can adjust the limits to your needs: `client_max_body_size` in the config file, the constants in the code. After changing a constant, run `make` and restart the server.
 
 ## Team and ownership
 
@@ -116,10 +139,21 @@ Integration tests use their own configuration and fixtures under
 |---|---|
 | Event loop and connection handling | Tetiana |
 | CGI execution | Tetiana |
+| Sessions and cookies | Tetiana |
+| Logger | Tetiana |
 | Build system and conventions | Tetiana |
-| HTTP parsing | Zach |
-| Request routing and response generation | Zach |
-| Configuration | Zach |
+| HTTP request parsing | Zach |
+| Request routing | Zach |
+| Response generation and error pages | Zach |
+| Config file format and parsing | Zach |
+
+## Documentation
+
+- [config/README.md](config/README.md) - configuration syntax and directives
+- [adr/README.md](adr/README.md) - architecture decision records
+- [docs/PROJECT_CONVENTIONS.md](docs/PROJECT_CONVENTIONS.md) - coding standards
+- [tests/integration/README.md](tests/integration/README.md) - integration tests
+- [docs/](docs/) - background notes on HTTP, CGI, sockets, and testing
 
 ## Resources
 
@@ -162,18 +196,12 @@ Classic references used while designing and implementing the project:
 - [Finite State Machine](https://en.wikipedia.org/wiki/Finite-state_machine)
 - [Tokenizer](https://nan.fyi/tokenizer)
 
-### AI usage
+### How we used AI
 
-AI assistants were heavily used as a supporting development tool. 
+We used AI as an assistant to speed up our work. We made the decisions and reviewed the results.
 
-| Task | Where AI was used | How the result was handled |
-|---|---|---|
-| Learning concepts | Explaining HTTP/1.1, CGI, `poll`, sockets, and session handling, Socratic dialogue | Used as a starting point for reading the RFCs and reference material |
-| Design discussions | Comparing approaches for the event loop, parser states, and config structures | Decisions and trade-offs recorded in `adr/` after team review |
-| Debugging | structural analysis and CGI process issues | Fixes were suggested, understood, tested, and adapted by the author of the code |
-| Tests | Drafting unit test cases and integration test scenarios | Reviewed, edited and run locally and in CI |
-| Documentation | Drafts/templates, refactoring/prettifying, translating  | Reviewed and potentially edited for accuracy by the team |
-| Code review | Spotting edge cases and suggesting simplifications | Accepted only after the team verified the behavior |
-
-AI was **not** used to (completely) replace the team's understanding of the code: all code has been reviewed, tested, and adapted by humans before being
-merged. For architectural decisions and their justifications see [adr/](adr/).
+- advanced search for information
+- writing unit tests and integration tests, based on what we wanted to check
+- drafting documentation and pull request descriptions
+- writing scripts for the CGI module
+- creating the demo website
