@@ -1,4 +1,4 @@
-# ADR 005: Logger design — Meyers Singleton with compile-time flags
+# ADR 006: Logger design — Meyers Singleton with compile-time flags
 
 **Date:** 2026-05-20
 **Deciders:** Tetiana

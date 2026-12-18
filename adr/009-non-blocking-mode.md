@@ -1,4 +1,4 @@
-# ADR 007: Non-blocking sockets, set by construction
+# ADR 009: Non-blocking sockets, set by construction
 
 **Date:** 2026-07-05
 **Deciders:** Tetiana

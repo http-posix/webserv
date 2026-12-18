@@ -1,4 +1,4 @@
-# ADR 006: Socket fd ownership — RAII wrapper with `adopt` factory
+# ADR 007: Socket fd ownership — RAII wrapper with `adopt` factory
 
 **Date:** 2026-06-01
 **Deciders:** Tetiana
