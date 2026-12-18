@@ -23,6 +23,7 @@ struct RoutedRequest
 {
 	enum HttpMethod method;
 	std::string uri;
+	std::string request_path;
 	std::string version;
 	std::map<std::string, std::string> headers;
 	std::string body;

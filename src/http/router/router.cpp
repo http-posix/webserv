@@ -287,6 +287,7 @@ void HttpRouter::BuildRoutedRequest()
 {
 	rout_req_.method = req_.method_;
 	rout_req_.uri = rerouted_filepath_;
+	rout_req_.request_path = req_.path_;
 	rout_req_.version = req_.version_;
 	rout_req_.headers = req_.headers_;
 	rout_req_.body = req_.body_;
