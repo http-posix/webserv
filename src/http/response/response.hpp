@@ -32,7 +32,7 @@ class HttpResponse
 		void HardcodeErrorPage();
 		void HandleErrorPage(int status_code);
 
-		void HandleAutoIndex(std::string file_path);
+		void HandleAutoIndex(std::string file_path, const std::string& request_path);
 		void HandleRedirection(std::string redirection);
 
 		void HandleGet(const RoutedRequest& req);
