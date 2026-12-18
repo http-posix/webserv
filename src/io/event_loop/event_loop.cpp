@@ -110,14 +110,6 @@ void	EventLoop::run(){
 /*                              Private Methods                               */
 /* ========================================================================== */
 
-
-// 	// to handle amount of poll_fds_ I can set my own restriction
-// 	// like MAX_POLLFDS = 1024 and then 2 strategy
-// 	// => accept() check_max_pollfds => close()
-// 	//  or shutdown evenloop
-// 	// ====> set fd to wait -> need to investigate this approach
-
-
 void	EventLoop::ProcessEvents(){
 	int ready_count = pm_.Poll(kPollTimeoutMs);
 
@@ -164,10 +156,6 @@ void	EventLoop::HandleWatched(int ready_count){
 		processed_count++;
 	}
 }
-
-
-/*int accept(int socket, struct sockaddr *restrict address,
-       socklen_t *restrict address_len);*/
 
 void	EventLoop::HandleListener(const pollfd poll_entry, size_t i){
 	// Contract 
