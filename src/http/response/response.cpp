@@ -247,6 +247,8 @@ void HttpResponse::HandleErrorPage(int status_code)
 			HardcodeErrorPage();
 		}
 	}
+	else
+		HardcodeErrorPage();
 }
 
 void HttpResponse::HandleGet(const RoutedRequest& req)
