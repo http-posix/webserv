@@ -1,26 +1,28 @@
-# ADR 001: I/O multiplexing — poll() over select(), epoll(), kqueue()
+# ADR 001: I/O multiplexing: poll() over select(), epoll(), kqueue()
 
-**Date:** 2026-05-20
-**Deciders:** Tetiana, Zacharia, Johanna
+**Date:** 2026-05-20  
+**Recorded:** 2026-12-18  
+**Deciders:** Tetiana, Zach
 
 ---
 
 ## Context
 
-The event loop must monitor multiple file descriptors (listening socket,
-client connections, CGI pipes) simultaneously without blocking.
-The project explicitly allows: `select`, `poll`, `epoll_*`, `kqueue`/`kevent`.
+The event loop has to watch many fds at the same time without blocking: listening sockets, client connections, CGI pipes. The subject allows select(), poll(), epoll and kqueue.
 
-The server must compile and run on both Linux (project evaluation machines)
-and macOS (local development without Docker).
+The project is evaluated on Linux, but Tetiana works at home on macOS. So the same code has to work on both systems.
 
 ## Decision
 
-`poll()` is POSIX — the same code compiles and runs on both macOS and Linux
-without conditional compilation.
+We decided to use poll(). It is POSIX, so the same code works on Linux and macOS.
+
+## Alternatives
+
+- epoll. Rejected: only on Linux.
+- kqueue. Rejected: only on macOS and BSD.
+- select(). Rejected: it works only with fds below FD_SETSIZE (1024).
 
 ## Consequences
 
-The event loop code is portable and identical on Linux and macOS.
-
-`poll()` does not scale to high connection counts — known and accepted trade-off.
+\+ One version of the event loop for Linux and macOS  
+\- poll() checks every fd on each call, so it gets slower with many connections. At the scale of this project this is fine
