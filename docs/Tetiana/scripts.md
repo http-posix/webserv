@@ -22,6 +22,8 @@ Interpreters (set in the config, `cgi <extension> <interpreter>`):
 |---|---|
 | [get/hello.py](#wwwcgi-bingethellopy) | minimal CGI response |
 | [get/print.py](#wwwcgi-bingetprintpy) | CGI environment variables |
+| [path_info.py](#wwwcgi-binpath_infopy) | PATH_INFO, SCRIPT_NAME, QUERY_STRING |
+| [download.py](#wwwcgi-bindownloadpy) | file download picked by PATH_INFO |
 | [get/query_basic.py](#wwwcgi-bingetquery_basicpy) | query string parsing |
 | [get/query_greeting.py](#wwwcgi-bingetquery_greetingpy) | query string → HTML page |
 | [get/download.py](#wwwcgi-bingetdownloadpy) | PATH_INFO, file download |
@@ -67,6 +69,27 @@ Interpreters (set in the config, `cgi <extension> <interpreter>`):
 > # <li>QUERY_STRING = x=1</li>, REQUEST_METHOD, SERVER_PORT, HTTP_* ...
 > ```
 > Browser: open the URL above.
+
+### www/cgi-bin/path_info.py
+> Prints SCRIPT_NAME, PATH_INFO and QUERY_STRING from the server.
+> ```bash
+> curl -s "http://127.0.0.1:8080/cgi-bin/path_info.py/extra/path?name=value"
+> ```
+> ```bash
+> # SCRIPT_NAME = /cgi-bin/path_info.py
+> # PATH_INFO = /extra/path
+> # QUERY_STRING = name=value
+> ```
+
+### www/cgi-bin/download.py
+> Sends a page as a download. PATH_INFO picks the page: `index.html` or `about.html`.
+> ```bash
+> curl -i http://127.0.0.1:8080/cgi-bin/download.py/about.html
+> ```
+> ```bash
+> # header: Content-Disposition: attachment; filename="about.html"
+> ```
+> Browser: open the URL above, or click "Download this page" on `/about.html`.
 
 ### www/cgi-bin/get/query_basic.py
 > Prints QUERY_STRING and each parsed parameter as plain text.
