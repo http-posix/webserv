@@ -175,7 +175,10 @@ bool HttpRouter::IsDir(std::string path)
 	std::filesystem::path p = path;
 	
 	if (!std::filesystem::exists(p))
+	{
+		LOG_WARN("File not Found in IsDir " + path);
 		throw (HttpStatusException(FileNotFound));
+	}
 	if (std::filesystem::is_directory(p))
 		return (true);
 	return (false);
