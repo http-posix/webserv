@@ -233,6 +233,8 @@ void	ConfigParser::createServerConfig()
 			if (uri.empty())
 				THROW(ConfigException, "Missing URI for 'location' directive.");
 			LocationConfig location;
+			if (uri[0] != '/')
+				uri.insert(0, "/");
 			location.uri_path = uri;
 			createLocationConfig(location);
 			server_config.locations.push_back(location);
