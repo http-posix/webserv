@@ -1,4 +1,4 @@
-# ADR 004: Exception hierarchy — AppException for fatal server errors
+# ADR 005: Exception hierarchy — AppException for fatal server errors
 
 **Date:** 2026-05-20
 **Deciders:** Tetiana
