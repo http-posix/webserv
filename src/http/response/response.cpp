@@ -91,22 +91,29 @@ std::string HttpResponse::DetermineContentType(const std::string& path)
 	return (got->second);
 }
 
-void HttpResponse::HandleAutoIndex(std::string file_path)
+void HttpResponse::HandleAutoIndex(std::string file_path, const std::string& request_path)
 {
+	std::string display_path = request_path.empty() ? file_path : request_path;
+	std::string base = request_path;
+	if (base.empty())
+		base = "/";
+	if (base.back() != '/')
+		base += "/";
+
 	body_ += "<!DOCTYPE HTML><html><body>";
-	body_ += "<h3> Directory Listing for: " + file_path + "</h3><ul>";
-    if (file_path != "/")
-      body_ += "<li><a href='../'>../</a></li>";
+	body_ += "<h3> Directory Listing for: " + display_path + "</h3><ul>";
+	if (base != "/")
+		body_ += "<li><a href=\"../\">../</a></li>";
 	try
 	{
-        if (!file_path.empty() && file_path.back() != '/')
+		if (!file_path.empty() && file_path.back() != '/')
 			file_path += "/";
 		for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(file_path))
 		{
 			std::string name = entry.path().filename().string();
 			if (entry.is_directory())
 				name += "/";
-			body_ += "<li><a href=\"" + name +"\">" + name + "</a></li>";
+			body_ += "<li><a href=\"" + base + name + "\">" + name + "</a></li>";
 		}
 	}
 	catch (std::filesystem::filesystem_error& e)
@@ -254,7 +261,7 @@ void HttpResponse::HandleErrorPage(int status_code)
 void HttpResponse::HandleGet(const RoutedRequest& req)
 {
 	if (req.autoindex == true) {
-		HandleAutoIndex(req.uri);
+		HandleAutoIndex(req.uri, req.request_path);
 		headers_["Content-Type"] = "text/html";
 	}
 	else {
