@@ -33,3 +33,9 @@ require manual setup get a dedicated Makefile target.
 \+ Adding a test requires one `.cpp` file, no framework configuration  
 \+ Header-only keeps the Makefile simple  
 \- `demo_*.cpp` output must be read manually to verify correctness
+
+
+## Later changes
+
+- Demos moved to tests/demo and run with make demo, not make test
+- Integration tests are in Python and run with make itest

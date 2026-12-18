@@ -27,7 +27,6 @@ point to `logger.cpp` instead of where the log was actually written.
 
 ```cpp
 LOG_INFO("server started");
-// expands to: Logger::GetInstance().Log(Level::INFO, __FILE__, __LINE__, __func__, "server started")
 ```
 
 Compile-time flags over runtime switching.
@@ -57,3 +56,8 @@ Any translation unit that needs logging includes `logger.hpp` and uses
 The Singleton pattern is a natural fit for a logger — one instance,
 shared state, controlled lifetime. Taken also as a chance to practice
 the pattern in a real codebase.
+
+## Later changes
+
+- INFO, WARN and ERROR are always on. Only DEBUG depends on make DBG=1
+- LOG_INFO("server started") now expands to Logger::GetInstance().Log(LogLevel::INFO, __FILE__, __LINE__, "server started"). __func__ is not in the log line anymore, and an optional log context can be passed after the message

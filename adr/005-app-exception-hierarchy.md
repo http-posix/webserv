@@ -15,8 +15,7 @@ or parse error strings — both get messy as the codebase grows.
 ## Decision
 
 `AppException : public std::runtime_error` is the base for all fatal errors.
-Subclasses (`SocketException`, `ConfigException`) act as self-documentation
-and type-system tags for now — no added behaviour yet, but specific catch blocks
+Subclasses act as self-documentation and type-system tags for now — no added behaviour yet, but specific catch blocks
 become possible without parsing strings.
 
 `std::bad_alloc` is caught separately in `main()` with `write()` to stderr —
