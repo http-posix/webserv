@@ -27,6 +27,11 @@
 
 - design patterns
 	- [Object Oriented Design](https://www.oodesign.com/)
+	- [Refactoring Guru](https://refactoring.guru/)
+
+- reactor pattern
+	- [Douglas C. Schmidt: Reactor - An Object Behavioral Pattern](https://ftp.icm.edu.pl/packages/ace/ACE/PDF/Reactor.pdf)
+	- [Schmidt & Stephenson: Experience Using Design Patterns to Evolve Communication Software](https://ftp.icm.edu.pl/packages/ace/ACE/PDF/ECOOP-95.pdf)
 
 - singleton pattern
 	- [Refactoring GURU](https://refactoring.guru/design-patterns/singleton)
